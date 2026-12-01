@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "outline": "#707881",
+          "outline-variant": "#bfc7d2",
+          "surface-dim": "#cbdbf5",
+          "state-verified-bright": "#10B981",
+          "on-surface": "#0b1c30",
+          "error-container": "#ffdad6",
+          "surface-subtle": "#F1F5F9",
+          "secondary-container": "#82f5c1",
+          "on-error": "#ffffff",
+          "state-breach": "#E11D48",
+          "on-tertiary-fixed-variant": "#6e3900",
+          "surface-container-highest": "#d3e4fe",
+          "on-error-container": "#93000a",
+          "on-tertiary-fixed": "#2f1500",
+          "on-secondary-fixed-variant": "#005137",
+          "on-primary": "#ffffff",
+          "secondary-fixed-dim": "#68dba9",
+          "on-tertiary": "#ffffff",
+          "on-background": "#0b1c30",
+          "surface-container": "#e5eeff",
+          "border-strong": "#CBD5E1",
+          "tertiary": "#8d4b00",
+          "text-body": "#334155",
+          "on-primary-fixed-variant": "#004b73",
+          "on-primary-fixed": "#001d31",
+          "on-secondary": "#ffffff",
+          "secondary": "#006c4a",
+          "inverse-primary": "#93ccff",
+          "surface-bright": "#f8f9ff",
+          "text-heading": "#0F172A",
+          "background": "#f8f9ff",
+          "inverse-on-surface": "#eaf1ff",
+          "on-primary-container": "#fdfcff",
+          "surface-container-high": "#dce9ff",
+          "primary": "#006194",
+          "tertiary-fixed-dim": "#ffb77d",
+          "inverse-surface": "#213145",
+          "tertiary-fixed": "#ffdcc3",
+          "state-verified": "#059669",
+          "on-secondary-container": "#00714e",
+          "text-muted": "#64748B",
+          "state-risk": "#D97706",
+          "surface-card": "#FFFFFF",
+          "surface-container-lowest": "#ffffff",
+          "on-tertiary-container": "#fffbff",
+          "primary-fixed-dim": "#93ccff",
+          "secondary-fixed": "#85f8c4",
+          "primary-fixed": "#cce5ff",
+          "primary-container": "#007bb9",
+          "surface-variant": "#d3e4fe",
+          "on-secondary-fixed": "#002114",
+          "surface": "#f8f9ff",
+          "border-subtle": "#E2E8F0",
+          "error": "#ba1a1a",
+          "surface-container-low": "#eff4ff",
+          "accent-teal": "#0891B2",
+          "tertiary-container": "#b15f00",
+          "on-surface-variant": "#3f4850",
+          "surface-tint": "#006398",
+          "canvas-bg": "#F8FAFC"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "gutter": "1rem",
+          "space-lg": "1.25rem",
+          "space-md": "0.75rem",
+          "space-xl": "2rem",
+          "margin": "1.5rem",
+          "space-xs": "0.25rem",
+          "gutter-mobile": "0.75rem",
+          "margin-mobile": "1rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "label-lg": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-lg": ["Inter"],
+          "headline-lg-mobile": ["Inter"],
+          "body-lg": ["Inter"],
+          "label-md": ["JetBrains Mono"],
+          "headline-md": ["Inter"],
+          "headline-xl": ["Inter"],
+          "body-md": ["Inter"],
+          "body-sm": ["Inter"],
+          "headline-xl-mobile": ["Inter"]
+        },
+        "fontSize": {
+          "label-lg": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+          "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400" }],
+          "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+          "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+          "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+          "label-md": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+          "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+          "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+          "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+          "body-sm": ["12px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+          "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.025em", "fontWeight": "700" }]
+        }
+      }
+    }
+  }</script></head><body class="bg-canvas-bg font-body-md text-body-md text-text-body antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-white z-50 flex flex-col justify-between border-r border-border-subtle shadow-sm"><div class="flex flex-col flex-1 min-h-0"><div class="h-16 px-space-md flex items-center justify-between border-b border-border-subtle bg-white"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[20px]">hub</span></div><div class="flex items-center gap-space-xs"><span class="font-headline-md text-[18px] tracking-tight text-text-heading font-bold">NeuroRoute</span><span class="font-label-sm text-label-sm uppercase px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-bold border border-sky-200">v2.4-KINETIC</span></div></div></div><nav class="flex-1 px-space-sm py-space-md space-y-1 overflow-y-auto"><a aria-current="page" class="flex items-center justify-between px-space-sm py-space-xs rounded bg-sky-50 text-sky-700 font-semibold border-l-2 border-primary shadow-sm" data-path="overview-dashboard" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px] text-primary">space_dashboard</span><span class="font-body-md text-body-md text-text-heading font-medium">Overview Dashboard</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="ai-playground" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">smart_toy</span><span class="font-body-md text-body-md">AI Playground</span></div><span class="flex items-center gap-1 font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Interactive</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="route-visualizer" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">account_tree</span><span class="font-body-md text-body-md">Route Visualizer</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="verification-center" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">verified_user</span><span class="font-body-md text-body-md">Verification Center</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="benchmark-analytics" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">analytics</span><span class="font-body-md text-body-md">Benchmark &amp; Analytics</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="execution-history" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-body-md text-body-md">Execution History</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="business-knowledge" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">menu_book</span><span class="font-body-md text-body-md">Business Knowledge</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-muted hover:bg-slate-50 hover:text-text-heading transition-colors" data-path="settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">tune</span><span class="font-body-md text-body-md">Settings</span></div></a></nav></div><div class="p-space-sm space-y-space-sm border-t border-border-subtle bg-slate-50/70"><div class="p-space-sm rounded bg-white border border-border-subtle shadow-sm"><div class="flex items-center justify-between text-label-sm font-label-sm text-text-muted mb-1"><span>ENGINE STATUS</span><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span></div><div class="font-label-md text-label-md text-text-heading font-semibold flex items-center justify-between"><span>Neural Router</span><span class="text-state-verified">Online (14ms)</span></div><div class="font-label-sm text-label-sm text-text-muted truncate mt-0.5">Claude 3.5 Sonnet / Llama 3 Fast</div></div><div class="flex items-center justify-between pt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="relative flex-shrink-0"><div class="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center font-bold text-label-md text-primary ring-1 ring-primary/20">AV</div><span class="absolute bottom-0 right-0 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white"></span></div><div class="min-w-0"><div class="font-body-sm text-body-sm font-semibold text-text-heading truncate">Alex Vance</div><div class="font-label-sm text-label-sm text-text-muted truncate">Lead AI Architect</div></div></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-amber-50 text-state-risk border border-amber-200 font-semibold flex-shrink-0">Demo</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-white/90 backdrop-blur-md border-b border-border-subtle z-40 px-space-md flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs font-label-md text-label-md text-text-muted"><span class="material-symbols-outlined text-[16px] text-primary">dns</span><span>NeuroRoute</span><span class="text-border-strong">/</span><span class="text-text-heading font-medium">Engine Core</span></div><div class="hidden xl:flex items-center gap-space-md pl-space-md border-l border-border-subtle font-label-sm text-label-sm"><div class="flex items-center gap-1.5"><span class="text-text-muted">Throughput:</span><span class="text-primary font-semibold">42.8 req/s</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Verification Guard:</span><span class="text-state-verified font-semibold">99.2%</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Cost Savings:</span><span class="text-state-risk font-semibold">68.4%</span></div></div></div><div class="flex items-center gap-space-sm"><button class="flex items-center gap-space-sm px-space-sm py-1.5 bg-slate-50 hover:bg-slate-100 border border-border-subtle rounded text-text-body hover:text-text-heading font-label-sm text-label-sm transition-colors"><span class="material-symbols-outlined text-[16px] text-text-muted">search</span><span>Quick Route Inspect</span><kbd class="px-1 py-0.5 rounded bg-slate-200/80 text-text-muted text-[9px] font-mono">⌘K</kbd></button><button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-primary text-white font-medium rounded text-label-sm font-label-sm hover:bg-primary-container transition-colors shadow-sm"><span class="material-symbols-outlined text-[16px]">play_arrow</span><span>Test in Playground</span></button><div class="h-5 w-px bg-border-subtle mx-space-xs"></div><button class="relative p-1.5 text-text-muted hover:text-text-heading hover:bg-slate-100 rounded transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-4 h-4 bg-primary text-white font-label-sm text-[9px] font-bold rounded-full flex items-center justify-center">3</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-border-strong" src="https://lh3.googleusercontent.com/aida/ALJJyrDycC5HTZ7ChFtfSOyMyiZhwVh52CFEe0FO8L5Hy96uzV9xFf_RH4MwIdmu9a1noybdSKrqpr8RJBHVyJw7MMXVnTyjC__mUb6jEWd3nkKBHM1nsAoX5eQLskewP4ey49HM3i_mWuMJZ6UDyj3efk5n_gNvyR7lFBGsT_dniu1amI7K6_tujYVMUTWpP20g8yguGiDNptDgZ2g17RGymuaYdZE1d0UtY5apAlfxNY8"/></div></header><main class="relative pt-16 w-full min-h-screen bg-canvas-bg"><div class="flex flex-col w-full">
+<!-- Top Command & Action Bar -->
+<div class="p-margin pb-0 space-y-space-md">
+<!-- Live Optimization Banner -->
+<div class="relative overflow-hidden rounded-lg bg-white border border-border-subtle p-space-md shadow-sm">
+<div class="absolute inset-0 bg-gradient-to-r from-sky-50/60 via-emerald-50/30 to-transparent pointer-events-none"></div>
+<div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[20px] animate-pulse">bolt</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-md text-label-md uppercase tracking-wider text-primary font-bold">Autonomous Execution Active</span>
+<span class="w-1 h-1 rounded-full bg-border-strong"></span>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-semibold">68.4% Compute Reduction Today</span>
+</div>
+<p class="font-body-sm text-body-sm text-text-body truncate mt-0.5">
+              NeuroRoute heuristic classifier routed 93% of queries away from heavyweight multi-agent loops to low-cost vector and SQL micro-tools.
+            </p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm flex-shrink-0 font-label-sm text-label-sm">
+<span class="text-text-muted flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            Last synced 4s ago
+          </span>
+<button class="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-border-subtle rounded text-text-heading transition-all flex items-center gap-1 font-medium" id="refresh-btn" onclick="triggerRefreshAnimation()">
+<span class="material-symbols-outlined text-[14px] text-text-muted" id="refresh-icon">refresh</span>
+<span>Refresh</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Title Row & Main Action Triggers -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md pt-space-xs">
+<div>
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-text-muted mb-1 uppercase tracking-wider">
+<span>Operational Telemetry</span>
+<span>/</span>
+<span class="text-primary font-semibold">Real-Time Routing Core</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-text-heading tracking-tight font-bold">System Performance &amp; Intent Dispatch</h1>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap">
+<a class="px-space-md py-2 rounded bg-white hover:bg-slate-50 text-text-body hover:text-text-heading border border-border-subtle font-label-md text-label-md transition-colors flex items-center gap-1.5 shadow-sm" data-path="execution-history" href="#">
+<span class="material-symbols-outlined text-[16px] text-text-muted">list_alt</span>
+<span>View All Executions</span>
+</a>
+<button class="px-space-md py-2 rounded bg-white hover:bg-slate-50 text-text-body hover:text-text-heading border border-border-subtle font-label-md text-label-md transition-all flex items-center gap-1.5 shadow-sm" onclick="simulateBenchmarkRun()">
+<span class="material-symbols-outlined text-[16px] text-state-risk">speed</span>
+<span id="benchmark-btn-text">Run Benchmark</span>
+</button>
+<a class="px-space-md py-2 rounded bg-primary hover:bg-primary-container text-white font-label-md text-label-md font-semibold transition-all shadow-sm flex items-center gap-1.5" data-path="ai-playground" href="#">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+<span>Test AI in Playground</span>
+</a>
+</div>
+</div>
+</div>
+<!-- Performance Summary Cards (6 KPIs Bento Grid) -->
+<div class="p-margin py-space-lg">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-space-md">
+<!-- KPI 1 -->
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Total Requests</span>
+<span class="material-symbols-outlined text-[18px] text-primary">data_thresholding</span>
+</div>
+<div class="my-space-sm">
+<div class="font-headline-md text-headline-md font-bold text-text-heading">142,890</div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm text-state-verified mt-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+<span>+12.4% vs last week</span>
+</div>
+</div>
+<div class="w-full h-8 pt-1">
+<!-- Sparkline SVG -->
+<svg class="w-full h-full text-primary" fill="none" viewbox="0 0 100 24">
+<path d="M0 20 L15 17 L30 19 L45 11 L60 14 L75 6 L90 10 L100 2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M0 20 L15 17 L30 19 L45 11 L60 14 L75 6 L90 10 L100 2 V24 H0 Z" fill="currentColor" fill-opacity="0.12"></path>
+</svg>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Avg Latency</span>
+<span class="material-symbols-outlined text-[18px] text-state-verified">timer</span>
+</div>
+<div class="my-space-sm">
+<div class="font-headline-md text-headline-md font-bold text-text-heading">412<span class="font-label-sm text-label-sm text-text-muted font-normal ml-1">ms</span></div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm text-state-verified mt-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]">arrow_downward</span>
+<span>77.6% faster than LLM</span>
+</div>
+</div>
+<div class="font-label-sm text-label-sm text-text-body flex items-center justify-between bg-slate-50 border border-border-subtle px-2 py-1 rounded">
+<span>Baseline</span>
+<span class="line-through text-text-muted">1,840ms</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Avg Cost / Req</span>
+<span class="material-symbols-outlined text-[18px] text-state-risk">savings</span>
+</div>
+<div class="my-space-sm">
+<div class="font-headline-md text-headline-md font-bold text-text-heading">$0.0031</div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm text-state-risk mt-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]">south_east</span>
+<span>83% cost saved</span>
+</div>
+</div>
+<div class="font-label-sm text-label-sm text-text-body flex items-center justify-between bg-slate-50 border border-border-subtle px-2 py-1 rounded">
+<span>Raw Model</span>
+<span class="text-text-muted">$0.0182</span>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Autonomous Res.</span>
+<span class="material-symbols-outlined text-[18px] text-state-verified">task_alt</span>
+</div>
+<div class="my-space-sm">
+<div class="font-headline-md text-headline-md font-bold text-text-heading">99.4%</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-1">
+            142,032 resolved
+          </div>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded overflow-hidden">
+<div class="bg-state-verified h-full rounded" style="width: 99.4%"></div>
+</div>
+</div>
+<!-- KPI 5 -->
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Human Escalations</span>
+<span class="material-symbols-outlined text-[18px] text-state-risk">support_agent</span>
+</div>
+<div class="my-space-sm">
+<div class="font-headline-md text-headline-md font-bold text-text-heading">0.6%</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-1">
+            858 complex flagged
+          </div>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded overflow-hidden">
+<div class="bg-state-risk h-full rounded" style="width: 0.6%"></div>
+</div>
+</div>
+<!-- KPI 6 -->
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Grounding Guard</span>
+<span class="material-symbols-outlined text-[18px] text-primary">verified_user</span>
+</div>
+<div class="my-space-sm">
+<div class="font-headline-md text-headline-md font-bold text-text-heading">98.7%</div>
+<div class="font-label-sm text-label-sm text-state-verified mt-1 font-semibold">
+            Fact-check verified
+          </div>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded overflow-hidden">
+<div class="bg-primary h-full rounded" style="width: 98.7%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Operational Core: Analytics Split Layout (Section A & Section B) -->
+<div class="px-margin space-y-space-md">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+<!-- Section A: Request Activity & Latency Savings Timeline (8 cols) -->
+<div class="lg:col-span-8 bg-white border border-border-subtle rounded-lg p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm border-b border-slate-100">
+<div>
+<div class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider">Real-time Telemetry</div>
+<h2 class="font-headline-md text-headline-md text-text-heading font-semibold">Traffic &amp; Latency Differential</h2>
+</div>
+<div class="flex items-center gap-1 bg-slate-100 p-1 rounded font-label-sm text-label-sm">
+<button class="px-3 py-1 rounded bg-white text-primary font-semibold shadow-sm transition-all" id="tab-latency" onclick="switchGraphTab('latency')">Latency Delta (ms)</button>
+<button class="px-3 py-1 rounded text-text-muted hover:text-text-heading transition-all" id="tab-throughput" onclick="switchGraphTab('throughput')">Throughput (req/m)</button>
+</div>
+</div>
+<!-- Graph Visualization Area with inline SVG Data Paths -->
+<div class="relative w-full h-64 mt-3 bg-slate-50/70 border border-slate-100 rounded p-space-sm flex flex-col justify-between">
+<!-- Graph Legends -->
+<div class="flex items-center justify-between z-10 font-label-sm text-label-sm px-2 pt-1">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary shadow-sm"></span>
+<span class="text-text-heading font-medium">NeuroRoute Adaptive (Avg 412ms)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+<span class="text-text-muted">Fixed LLM Pipeline (Avg 1,840ms)</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold">Delta: -1,428ms Saved</span>
+</div>
+<!-- Dual Axis SVG Waveform -->
+<div class="relative flex-1 w-full mt-2">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 800 200">
+<defs>
+<lineargradient id="primaryGlow" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#0284c7" stop-opacity="0.22"></stop>
+<stop offset="100%" stop-color="#0284c7" stop-opacity="0.01"></stop>
+</lineargradient>
+<lineargradient id="baselineGlow" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#94a3b8" stop-opacity="0.12"></stop>
+<stop offset="100%" stop-color="#94a3b8" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<!-- Grid guidelines -->
+<line stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" x1="0" x2="800" y1="40" y2="40"></line>
+<line stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" x1="0" x2="800" y1="90" y2="90"></line>
+<line stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" x1="0" x2="800" y1="140" y2="140"></line>
+<!-- Baseline Fixed Pipeline Line (High Latency) -->
+<path d="M0 45 Q 120 30, 200 48 T 400 35 T 600 50 T 800 38" fill="none" stroke="#94a3b8" stroke-dasharray="3 3" stroke-opacity="0.8" stroke-width="2"></path>
+<path d="M0 45 Q 120 30, 200 48 T 400 35 T 600 50 T 800 38 V 200 H 0 Z" fill="url(#baselineGlow)"></path>
+<!-- NeuroRoute Dynamic Line (Low Latency with spikes handled rapidly) -->
+<path d="M0 165 Q 100 175, 180 155 T 320 160 T 460 140 T 580 168 T 720 150 T 800 158" fill="none" id="primary-chart-path" stroke="#006194" stroke-linecap="round" stroke-width="2.5"></path>
+<path d="M0 165 Q 100 175, 180 155 T 320 160 T 460 140 T 580 168 T 720 150 T 800 158 V 200 H 0 Z" fill="url(#primaryGlow)"></path>
+<!-- Active Data Pins -->
+<circle class="animate-ping" cx="460" cy="140" fill="#0284c7" r="4"></circle>
+<circle cx="460" cy="140" fill="#006194" r="3"></circle>
+</svg>
+<!-- Floating Tooltip Marker -->
+<div class="absolute top-14 left-[54%] -translate-x-1/2 bg-white border border-border-subtle px-2.5 py-1 rounded shadow-md font-label-sm text-label-sm text-text-heading pointer-events-none">
+<span class="text-primary font-bold">14:28:10</span> | Fast-Route Hit (112ms)
+            </div>
+</div>
+<!-- Bottom Time Axis -->
+<div class="flex justify-between font-label-sm text-label-sm text-text-muted px-1 pt-1">
+<span>14:00</span>
+<span>14:10</span>
+<span>14:20</span>
+<span class="font-semibold text-text-heading">14:30 (Current)</span>
+<span>14:40</span>
+<span>14:50</span>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-space-sm pt-space-md">
+<div class="bg-slate-50 border border-slate-100 p-2.5 rounded flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted">Peak Throughput</span>
+<span class="font-label-md text-label-md font-bold text-text-heading">318 req/min</span>
+</div>
+<div class="bg-slate-50 border border-slate-100 p-2.5 rounded flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted">Cache Hit Ratio</span>
+<span class="font-label-md text-label-md font-bold text-state-verified">44.2%</span>
+</div>
+<div class="bg-slate-50 border border-slate-100 p-2.5 rounded flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted">Compute Saved</span>
+<span class="font-label-md text-label-md font-bold text-state-risk">14.8M Tokens</span>
+</div>
+</div>
+</div>
+<!-- Section B: Dynamic Request Routing Distribution (4 cols) -->
+<div class="lg:col-span-4 bg-white border border-border-subtle rounded-lg p-space-md shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider">Classification</div>
+<h2 class="font-headline-md text-headline-md text-text-heading font-semibold">Route Distribution</h2>
+</div>
+<a class="text-text-muted hover:text-primary p-1 rounded transition-colors" data-path="route-visualizer" href="#">
+<span class="material-symbols-outlined text-[20px]">account_tree</span>
+</a>
+</div>
+<p class="font-body-sm text-body-sm text-text-muted mt-1">
+            Real-time partitioning based on intent classification &amp; context tokens.
+          </p>
+</div>
+<!-- Donut & Breakdown Visualization -->
+<div class="my-space-md flex flex-col items-center">
+<div class="relative w-36 h-36 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90" viewbox="0 0 36 36">
+<!-- Fast-Path 44% (vibrant cyan #0284c7) -->
+<circle cx="18" cy="18" fill="none" r="14" stroke="#0284c7" stroke-dasharray="44 100" stroke-dashoffset="0" stroke-width="4"></circle>
+<!-- RAG 28% (emerald #059669) -->
+<circle cx="18" cy="18" fill="none" r="14" stroke="#059669" stroke-dasharray="28 100" stroke-dashoffset="-44" stroke-width="4"></circle>
+<!-- Tool Exec 21% (amber #d97706) -->
+<circle cx="18" cy="18" fill="none" r="14" stroke="#d97706" stroke-dasharray="21 100" stroke-dashoffset="-72" stroke-width="4"></circle>
+<!-- Human Escalation 7% (rose #e11d48) -->
+<circle cx="18" cy="18" fill="none" r="14" stroke="#e11d48" stroke-dasharray="7 100" stroke-dashoffset="-93" stroke-width="4"></circle>
+</svg>
+<div class="absolute flex flex-col items-center justify-center text-center">
+<span class="font-headline-md text-headline-md font-bold text-text-heading">142K</span>
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Dispatched</span>
+</div>
+</div>
+</div>
+<!-- Distribution List Breakdown -->
+<div class="space-y-2">
+<!-- Route 1: Fast Path -->
+<div class="p-2 rounded bg-slate-50 border border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-sky-600 flex-shrink-0"></span>
+<div class="truncate">
+<div class="font-label-md text-label-md text-text-heading font-semibold truncate">Fast-Path / Rule Cache</div>
+<div class="font-label-sm text-label-sm text-text-muted">Avg 120ms • $0.0002/req</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-md text-label-md font-bold text-primary">44%</span>
+</div>
+</div>
+<!-- Route 2: RAG Retrieval -->
+<div class="p-2 rounded bg-slate-50 border border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-600 flex-shrink-0"></span>
+<div class="truncate">
+<div class="font-label-md text-label-md text-text-heading font-semibold truncate">Knowledge RAG (Vector)</div>
+<div class="font-label-sm text-label-sm text-text-muted">Avg 480ms • $0.0028/req</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-md text-label-md font-bold text-state-verified">28%</span>
+</div>
+</div>
+<!-- Route 3: Business Tool -->
+<div class="p-2 rounded bg-slate-50 border border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-600 flex-shrink-0"></span>
+<div class="truncate">
+<div class="font-label-md text-label-md text-text-heading font-semibold truncate">Business Tool Execution</div>
+<div class="font-label-sm text-label-sm text-text-muted">Avg 620ms • $0.0051/req</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-md text-label-md font-bold text-state-risk">21%</span>
+</div>
+</div>
+<!-- Route 4: Escalation -->
+<div class="p-2 rounded bg-slate-50 border border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-600 flex-shrink-0"></span>
+<div class="truncate">
+<div class="font-label-md text-label-md text-text-heading font-semibold truncate">Risk / Human Escalation</div>
+<div class="font-label-sm text-label-sm text-text-muted">Avg 1,120ms • Multi-agent</div>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-md text-label-md font-bold text-rose-600">7%</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Section C: Recent Live Executions Table -->
+<div class="p-margin">
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-md text-headline-md text-text-heading font-semibold">Recent Live Executions</h2>
+<span class="font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded flex items-center gap-1 font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Streaming Live
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-text-muted mt-0.5">
+            Real-time stream of incoming customer requests with intent taxonomy, routing decisions, and cost telemetry.
+          </p>
+</div>
+<div class="flex items-center gap-2">
+<div class="relative">
+<input class="bg-slate-50 border border-border-subtle text-text-heading font-body-sm text-body-sm px-3 py-1.5 pl-8 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white w-48 sm:w-64" placeholder="Filter queries or intent..." type="text"/>
+<span class="material-symbols-outlined text-[16px] text-text-muted absolute left-2.5 top-2">search</span>
+</div>
+<a class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-border-subtle rounded text-text-heading font-label-sm text-label-sm flex items-center gap-1 transition-colors font-medium" data-path="execution-history" href="#">
+<span>Audit Log</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Virtual Telemetry Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle font-label-sm text-label-sm uppercase tracking-wider text-text-muted bg-slate-50/60">
+<th class="py-2.5 px-3">Request ID</th>
+<th class="py-2.5 px-3">Customer Query</th>
+<th class="py-2.5 px-3">Detected Intent</th>
+<th class="py-2.5 px-3">Selected Route</th>
+<th class="py-2.5 px-3">Status</th>
+<th class="py-2.5 px-3">Latency</th>
+<th class="py-2.5 px-3">Cost</th>
+<th class="py-2.5 px-3">Time</th>
+<th class="py-2.5 px-3 text-right">Inspect</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-subtle font-body-sm text-body-sm bg-white">
+<!-- Row 1 -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-semibold whitespace-nowrap">#NR-9042</td>
+<td class="py-3 px-3 text-text-heading font-medium max-w-xs truncate">
+                "Is a tennis court available tomorrow at 6 PM?"
+              </td>
+<td class="py-3 px-3">
+<span class="font-label-sm text-label-sm bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-text-body font-mono">availability_query</span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">database</span>
+                  Tool: Database Query
+                </span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+                  Verified &amp; Returned
+                </span>
+</td>
+<td class="py-3 px-3 font-label-md text-label-md text-text-heading font-medium whitespace-nowrap">340ms</td>
+<td class="py-3 px-3 font-label-md text-label-md text-state-verified font-mono whitespace-nowrap">$0.0034</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted whitespace-nowrap">Just now</td>
+<td class="py-3 px-3 text-right whitespace-nowrap">
+<a class="p-1 hover:bg-slate-100 rounded text-text-muted hover:text-primary transition-colors inline-block" data-path="route-visualizer" href="#" title="Inspect routing pipeline">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-semibold whitespace-nowrap">#NR-9041</td>
+<td class="py-3 px-3 text-text-heading font-medium max-w-xs truncate">
+                "What is your refund policy for rainy days?"
+              </td>
+<td class="py-3 px-3">
+<span class="font-label-sm text-label-sm bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-text-body font-mono">policy_inquiry</span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">menu_book</span>
+                  RAG: Policy Store
+                </span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">verified</span>
+                  Verified Grounding
+                </span>
+</td>
+<td class="py-3 px-3 font-label-md text-label-md text-text-heading font-medium whitespace-nowrap">490ms</td>
+<td class="py-3 px-3 font-label-md text-label-md text-state-verified font-mono whitespace-nowrap">$0.0021</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted whitespace-nowrap">12s ago</td>
+<td class="py-3 px-3 text-right whitespace-nowrap">
+<a class="p-1 hover:bg-slate-100 rounded text-text-muted hover:text-primary transition-colors inline-block" data-path="route-visualizer" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-semibold whitespace-nowrap">#NR-9040</td>
+<td class="py-3 px-3 text-text-heading font-medium max-w-xs truncate">
+                "Payment was charged twice for booking #BK-8821"
+              </td>
+<td class="py-3 px-3">
+<span class="font-label-sm text-label-sm bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded font-mono font-bold">billing_dispute</span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">person_alert</span>
+                  Escalation: Human Review
+                </span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-semibold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">hourglass_top</span>
+                  Escalated to Staff
+                </span>
+</td>
+<td class="py-3 px-3 font-label-md text-label-md text-text-heading font-medium whitespace-nowrap">1,210ms</td>
+<td class="py-3 px-3 font-label-md text-label-md text-text-muted font-mono whitespace-nowrap">$0.0150</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted whitespace-nowrap">45s ago</td>
+<td class="py-3 px-3 text-right whitespace-nowrap">
+<a class="p-1 hover:bg-slate-100 rounded text-text-muted hover:text-primary transition-colors inline-block" data-path="route-visualizer" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-semibold whitespace-nowrap">#NR-9039</td>
+<td class="py-3 px-3 text-text-heading font-medium max-w-xs truncate">
+                "What are Saturday gym opening hours?"
+              </td>
+<td class="py-3 px-3">
+<span class="font-label-sm text-label-sm bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-text-body font-mono">faq_hours</span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">bolt</span>
+                  Fast: Cached FAQ
+                </span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">flash_on</span>
+                  Cache Hit (Zero-LLM)
+                </span>
+</td>
+<td class="py-3 px-3 font-label-md text-label-md text-state-verified font-bold whitespace-nowrap">95ms</td>
+<td class="py-3 px-3 font-label-md text-label-md text-state-verified font-mono whitespace-nowrap">$0.0001</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted whitespace-nowrap">2m ago</td>
+<td class="py-3 px-3 text-right whitespace-nowrap">
+<a class="p-1 hover:bg-slate-100 rounded text-text-muted hover:text-primary transition-colors inline-block" data-path="route-visualizer" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-semibold whitespace-nowrap">#NR-9038</td>
+<td class="py-3 px-3 text-text-heading font-medium max-w-xs truncate">
+                "Update guest list for squad booking #BK-7719"
+              </td>
+<td class="py-3 px-3">
+<span class="font-label-sm text-label-sm bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-text-body font-mono">reservation_mutation</span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-bold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">api</span>
+                  Tool: Booking API
+                </span>
+</td>
+<td class="py-3 px-3 whitespace-nowrap">
+<span class="font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[13px]">done_all</span>
+                  Verified &amp; Executed
+                </span>
+</td>
+<td class="py-3 px-3 font-label-md text-label-md text-text-heading font-medium whitespace-nowrap">580ms</td>
+<td class="py-3 px-3 font-label-md text-label-md text-state-verified font-mono whitespace-nowrap">$0.0048</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted whitespace-nowrap">3m ago</td>
+<td class="py-3 px-3 text-right whitespace-nowrap">
+<a class="p-1 hover:bg-slate-100 rounded text-text-muted hover:text-primary transition-colors inline-block" data-path="route-visualizer" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Section D: Subsystem Health & Live Latency Matrix -->
+<div class="p-margin pt-0 pb-space-xl">
+<div class="bg-white border border-border-subtle rounded-lg p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-sm border-b border-slate-100 pb-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">health_and_safety</span>
+<h2 class="font-headline-md text-headline-md text-text-heading font-semibold">Subsystem Health &amp; Live Node Matrix</h2>
+</div>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          All 5 Clusters Operational
+        </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-space-sm pt-space-xs">
+<!-- Node 1 -->
+<div class="bg-slate-50/80 border border-border-subtle p-space-sm rounded flex flex-col justify-between hover:bg-slate-50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase font-semibold">Router Core</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<div class="my-2">
+<div class="font-body-md text-body-md font-bold text-text-heading">Complexity Classifier</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">99.99% Uptime</div>
+</div>
+<div class="pt-2 border-t border-border-subtle flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted">Latency</span>
+<span class="text-primary font-bold">14ms</span>
+</div>
+</div>
+<!-- Node 2 -->
+<div class="bg-slate-50/80 border border-border-subtle p-space-sm rounded flex flex-col justify-between hover:bg-slate-50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase font-semibold">Model Backends</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<div class="my-2">
+<div class="font-body-md text-body-md font-bold text-text-heading">Claude 3.5 &amp; Llama 3</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">Multi-Provider Active</div>
+</div>
+<div class="pt-2 border-t border-border-subtle flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted">Token TTFT</span>
+<span class="text-primary font-bold">280ms</span>
+</div>
+</div>
+<!-- Node 3 -->
+<div class="bg-slate-50/80 border border-border-subtle p-space-sm rounded flex flex-col justify-between hover:bg-slate-50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase font-semibold">Vector Store</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<div class="my-2">
+<div class="font-body-md text-body-md font-bold text-text-heading">ChromaDB Index</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">99.95% Recall</div>
+</div>
+<div class="pt-2 border-t border-border-subtle flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted">Query Latency</span>
+<span class="text-primary font-bold">42ms</span>
+</div>
+</div>
+<!-- Node 4 -->
+<div class="bg-slate-50/80 border border-border-subtle p-space-sm rounded flex flex-col justify-between hover:bg-slate-50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase font-semibold">Database API</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<div class="my-2">
+<div class="font-body-md text-body-md font-bold text-text-heading">SQL Bookings Hub</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">Read/Write Synced</div>
+</div>
+<div class="pt-2 border-t border-border-subtle flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted">Execution</span>
+<span class="text-primary font-bold">28ms</span>
+</div>
+</div>
+<!-- Node 5 -->
+<div class="bg-slate-50/80 border border-border-subtle p-space-sm rounded flex flex-col justify-between hover:bg-slate-50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase font-semibold">Verification</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<div class="my-2">
+<div class="font-body-md text-body-md font-bold text-text-heading">Fact-Check Grounding</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">Strict Policy Check</div>
+</div>
+<div class="pt-2 border-t border-border-subtle flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted">Audit Cycle</span>
+<span class="text-primary font-bold">85ms</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Scripts for Command Center Telemetry Demo -->
+<script>
+    function triggerRefreshAnimation() {
+      const icon = document.getElementById('refresh-icon');
+      if (icon) {
+        icon.classList.add('animate-spin');
+        setTimeout(() => {
+          icon.classList.remove('animate-spin');
+        }, 800);
+      }
+    }
+
+    function simulateBenchmarkRun() {
+      const btnText = document.getElementById('benchmark-btn-text');
+      if (btnText) {
+        btnText.innerText = 'Evaluating 100 queries...';
+        setTimeout(() => {
+          btnText.innerText = 'Benchmark: 83% Saved';
+          setTimeout(() => {
+            btnText.innerText = 'Run Benchmark';
+          }, 3000);
+        }, 1200);
+      }
+    }
+
+    function switchGraphTab(tab) {
+      const tabLatency = document.getElementById('tab-latency');
+      const tabThroughput = document.getElementById('tab-throughput');
+      const chartPath = document.getElementById('primary-chart-path');
+
+      if (tab === 'throughput') {
+        tabThroughput.className = 'px-3 py-1 rounded bg-white text-primary font-semibold shadow-sm transition-all';
+        tabLatency.className = 'px-3 py-1 rounded text-text-muted hover:text-text-heading transition-all';
+        if (chartPath) {
+          chartPath.setAttribute('d', 'M0 120 Q 80 80, 160 110 T 320 90 T 480 60 T 640 100 T 800 70');
+        }
+      } else {
+        tabLatency.className = 'px-3 py-1 rounded bg-white text-primary font-semibold shadow-sm transition-all';
+        tabThroughput.className = 'px-3 py-1 rounded text-text-muted hover:text-text-heading transition-all';
+        if (chartPath) {
+          chartPath.setAttribute('d', 'M0 165 Q 100 175, 180 155 T 320 160 T 460 140 T 580 168 T 720 150 T 800 158');
+        }
+      }
+    }
+  </script>
+</div></main></div></body></html>

@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-card": "#FFFFFF",
+          "surface-dim": "#cbdbf5",
+          "error-container": "#ffdad6",
+          "on-surface": "#0b1c30",
+          "canvas-bg": "#F8FAFC",
+          "on-tertiary-fixed-variant": "#6e3900",
+          "surface-container-low": "#eff4ff",
+          "state-verified": "#059669",
+          "surface-bright": "#f8f9ff",
+          "accent-teal": "#0891B2",
+          "surface-container-high": "#dce9ff",
+          "primary-container": "#007bb9",
+          "secondary-fixed-dim": "#68dba9",
+          "on-secondary-container": "#00714e",
+          "surface": "#f8f9ff",
+          "on-primary-container": "#fdfcff",
+          "primary-fixed": "#cce5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-error": "#ffffff",
+          "border-subtle": "#E2E8F0",
+          "state-verified-bright": "#10B981",
+          "primary-fixed-dim": "#93ccff",
+          "secondary-container": "#82f5c1",
+          "text-muted": "#64748B",
+          "tertiary-container": "#b15f00",
+          "secondary": "#006c4a",
+          "tertiary": "#8d4b00",
+          "tertiary-fixed-dim": "#ffb77d",
+          "on-error-container": "#93000a",
+          "state-breach": "#E11D48",
+          "inverse-primary": "#93ccff",
+          "surface-container": "#e5eeff",
+          "on-primary-fixed": "#001d31",
+          "inverse-on-surface": "#eaf1ff",
+          "on-secondary-fixed": "#002114",
+          "border-strong": "#CBD5E1",
+          "on-primary-fixed-variant": "#004b73",
+          "on-tertiary-container": "#fffbff",
+          "surface-subtle": "#F1F5F9",
+          "outline-variant": "#bfc7d2",
+          "on-primary": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "surface-variant": "#d3e4fe",
+          "on-tertiary-fixed": "#2f1500",
+          "inverse-surface": "#213145",
+          "surface-container-lowest": "#ffffff",
+          "error": "#ba1a1a",
+          "on-secondary-fixed-variant": "#005137",
+          "text-heading": "#0F172A",
+          "on-surface-variant": "#3f4850",
+          "background": "#f8f9ff",
+          "tertiary-fixed": "#ffdcc3",
+          "primary": "#006194",
+          "on-secondary": "#ffffff",
+          "state-risk": "#D97706",
+          "outline": "#707881",
+          "on-background": "#0b1c30",
+          "text-body": "#334155",
+          "secondary-fixed": "#85f8c4",
+          "surface-tint": "#006398"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "space-md": "0.75rem",
+          "space-lg": "1.25rem",
+          "gutter": "1rem",
+          "margin-mobile": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "2rem",
+          "space-sm": "0.5rem",
+          "gutter-mobile": "0.75rem",
+          "margin": "1.5rem"
+        },
+        "fontFamily": {
+          "body-sm": ["Inter"],
+          "headline-xl-mobile": ["Inter"],
+          "label-lg": ["JetBrains Mono"],
+          "headline-md": ["Inter"],
+          "body-md": ["Inter"],
+          "headline-lg-mobile": ["Inter"],
+          "headline-lg": ["Inter"],
+          "label-md": ["JetBrains Mono"],
+          "body-lg": ["Inter"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-xl": ["Inter"]
+        },
+        "fontSize": {
+          "body-sm": ["12px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+          "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.025em", "fontWeight": "700" }],
+          "label-lg": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+          "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+          "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+          "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+          "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+          "label-md": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+          "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+          "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400" }],
+          "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.03em", "fontWeight": "700" }]
+        }
+      },
+    },
+  }
+</script></head><body class="bg-canvas-bg font-body-md text-body-md text-text-body antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-card z-50 flex flex-col justify-between border-r border-border-subtle"><div class="flex flex-col flex-1 min-h-0"><div class="h-16 px-space-md flex items-center justify-between border-b border-border-subtle bg-surface-card"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[18px]">hub</span></div><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-tight text-text-heading">NeuroRoute</span><span class="font-label-sm text-label-sm uppercase px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold border border-primary/20">v2.4-KINETIC</span></div></div></div><nav class="flex-1 px-space-sm py-space-md space-y-1 overflow-y-auto" data-active-classes="bg-primary/10 text-primary font-bold shadow-[inset_2px_0_0_0_#006194]"><a aria-current="page" class="flex items-center justify-between px-space-sm py-space-xs rounded transition-colors bg-primary/10 text-primary font-bold shadow-[inset_2px_0_0_0_#006194]" data-path="overview-dashboard" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">space_dashboard</span><span class="font-body-md text-body-md">Overview Dashboard</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="ai-playground" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">smart_toy</span><span class="font-body-md text-body-md">AI Playground</span></div><span class="flex items-center gap-1 font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-state-verified animate-pulse"></span>Interactive</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="route-visualizer" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">account_tree</span><span class="font-body-md text-body-md">Route Visualizer</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="verification-center" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">verified_user</span><span class="font-body-md text-body-md">Verification Center</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="benchmark-analytics" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">analytics</span><span class="font-body-md text-body-md">Benchmark &amp; Analytics</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="execution-history" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-body-md text-body-md">Execution History</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="business-knowledge" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">menu_book</span><span class="font-body-md text-body-md">Business Knowledge</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">tune</span><span class="font-body-md text-body-md">Settings</span></div></a></nav></div><div class="p-space-sm space-y-space-sm border-t border-border-subtle bg-surface-card"><div class="p-space-sm rounded bg-surface-subtle border border-border-subtle"><div class="flex items-center justify-between text-label-sm font-label-sm text-text-muted mb-1"><span>ENGINE STATUS</span><span class="w-2 h-2 rounded-full bg-state-verified animate-ping"></span></div><div class="font-label-md text-label-md text-text-heading flex items-center justify-between"><span>Neural Router</span><span class="text-state-verified font-semibold">Online (14ms)</span></div><div class="font-label-sm text-label-sm text-text-muted truncate mt-0.5">Claude 3.5 Sonnet / Llama 3 Fast</div></div><div class="flex items-center justify-between pt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="relative flex-shrink-0"><div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-label-md text-primary ring-1 ring-primary/30">AV</div><span class="absolute bottom-0 right-0 w-2 h-2 bg-state-verified rounded-full ring-2 ring-surface-card"></span></div><div class="min-w-0"><div class="font-body-sm text-body-sm font-semibold text-text-heading truncate">Alex Vance</div><div class="font-label-sm text-label-sm text-text-muted truncate">Lead AI Architect</div></div></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 flex-shrink-0">Demo</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-card/90 backdrop-blur-xl border-b border-border-subtle z-40 px-space-md flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs font-label-md text-label-md text-text-muted"><span class="material-symbols-outlined text-[16px] text-primary">dns</span><span>NeuroRoute</span><span class="text-border-strong">/</span><span class="text-text-heading font-semibold">Engine Core</span></div><div class="hidden xl:flex items-center gap-space-md pl-space-md border-l border-border-subtle font-label-sm text-label-sm"><div class="flex items-center gap-1.5"><span class="text-text-muted">Throughput:</span><span class="text-primary font-semibold">42.8 req/s</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Verification Guard:</span><span class="text-state-verified font-semibold">99.2%</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Cost Savings:</span><span class="text-state-risk font-semibold">68.4%</span></div></div></div><div class="flex items-center gap-space-sm"><button class="flex items-center gap-space-sm px-space-sm py-1.5 bg-surface-subtle hover:bg-border-subtle/50 border border-border-subtle rounded text-text-body hover:text-text-heading font-label-sm text-label-sm transition-colors"><span class="material-symbols-outlined text-[16px] text-text-muted">search</span><span>Quick Route Inspect</span><kbd class="px-1 py-0.5 rounded bg-surface-card border border-border-subtle text-text-muted text-[9px]">⌘K</kbd></button><button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-primary text-white font-bold rounded text-label-sm font-label-sm hover:bg-primary-container transition-colors shadow-sm"><span class="material-symbols-outlined text-[16px]">play_arrow</span><span>Test in Playground</span></button><div class="h-5 w-px bg-border-subtle mx-space-xs"></div><button class="relative p-1.5 text-text-body hover:text-text-heading hover:bg-surface-subtle rounded transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-4 h-4 bg-primary text-white font-label-sm text-[9px] font-bold rounded-full flex items-center justify-center">3</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-primary/30" src="https://lh3.googleusercontent.com/aida/ALJJyrDycC5HTZ7ChFtfSOyMyiZhwVh52CFEe0FO8L5Hy96uzV9xFf_RH4MwIdmu9a1noybdSKrqpr8RJBHVyJw7MMXVnTyjC__mUb6jEWd3nkKBHM1nsAoX5eQLskewP4ey49HM3i_mWuMJZ6UDyj3efk5n_gNvyR7lFBGsT_dniu1amI7K6_tujYVMUTWpP20g8yguGiDNptDgZ2g17RGymuaYdZE1d0UtY5apAlfxNY8"/></div></header><main class="relative pt-16 w-full min-h-screen bg-canvas-bg"><div class="flex flex-col w-full">
+<!-- Interactive Dashboard Script / Sidebar sync -->
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // Highlight sidebar Benchmark & Analytics link if available
+      const links = document.querySelectorAll('aside nav a[data-path]');
+      links.forEach(link => {
+        if (link.getAttribute('data-path') === 'benchmark-analytics') {
+          link.className = "flex items-center justify-between px-space-sm py-space-xs rounded font-bold transition-colors bg-primary/10 text-primary shadow-[inset_2px_0_0_0_#006194]";
+        } else {
+          link.className = "flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors";
+        }
+      });
+    });
+
+    function toggleMode(btn, mode) {
+      document.querySelectorAll('.mode-toggle-btn').forEach(b => {
+        b.classList.remove('bg-primary', 'text-white', 'font-bold');
+        b.classList.add('text-text-body');
+      });
+      btn.classList.add('bg-primary', 'text-white', 'font-bold');
+      btn.classList.remove('text-text-body');
+    }
+
+    function runBenchmarkSim() {
+      const banner = document.getElementById('run-status-indicator');
+      const progress = document.getElementById('run-progress-bar');
+      if (!banner || !progress) return;
+      banner.classList.remove('hidden');
+      progress.style.width = '0%';
+      let step = 0;
+      const interval = setInterval(() => {
+        step += 25;
+        progress.style.width = step + '%';
+        if (step >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            banner.classList.add('hidden');
+          }, 800);
+        }
+      }, 300);
+    }
+  </script>
+<!-- Benchmark Progress Notification (Simulated State) -->
+<div class="hidden fixed bottom-6 right-8 z-50 p-space-md rounded-xl bg-surface-card border border-border-subtle shadow-xl flex flex-col gap-2 max-w-sm" id="run-status-indicator">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px] animate-spin">sync</span>
+<span class="font-headline-md text-[13px] text-text-heading">Re-running Deterministic Corpus</span>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-semibold">n=1,250 queries</span>
+</div>
+<div class="w-full bg-surface-subtle h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full transition-all duration-300" id="run-progress-bar" style="width: 0%"></div>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm text-text-muted">
+<span>DAG Nodes Corroborating...</span>
+<span class="text-primary font-bold">Temp: 0.0</span>
+</div>
+</div>
+<!-- SECTION 1: Header / Operational Context & Controls Bar -->
+<section class="px-margin pt-space-lg pb-space-md flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm uppercase tracking-wider text-state-verified font-semibold mb-1">
+<span class="w-2 h-2 rounded-full bg-state-verified"></span>
+<span>Empirical Telemetry Evaluation Report</span>
+<span class="text-border-strong">/</span>
+<span class="text-text-muted">Production Replay Engine</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-text-heading tracking-tight flex items-center gap-space-sm">
+<span>Benchmark &amp; Analytics</span>
+<span class="font-label-sm text-label-sm uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+            STATISTICALLY SIGNIFICANT (p &lt; 0.001)
+          </span>
+</h1>
+<p class="font-body-md text-body-md text-text-body max-w-3xl mt-1">
+          Empirical comparative evaluation: <strong class="text-primary font-semibold">NeuroRoute Dynamic DAG Adaptive Routing</strong> vs. <strong class="text-text-heading font-semibold">Traditional Fixed Linear Agentic Pipeline</strong> over identical deterministic workload distributions.
+        </p>
+</div>
+<!-- Quick Control Buttons -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Dataset Selector -->
+<div class="relative inline-flex items-center">
+<span class="material-symbols-outlined absolute left-2.5 text-[16px] text-text-muted pointer-events-none">database</span>
+<select class="pl-8 pr-7 py-1.5 bg-surface-card border border-border-subtle text-text-heading font-label-sm text-label-sm rounded appearance-none cursor-pointer focus:outline-none focus:border-primary shadow-sm">
+<option>Synthetic Sports &amp; Booking Operations (n=1,250 runs)</option>
+<option>Financial Settlement Edge Cases (n=850 runs)</option>
+<option>High-Concurrency Incident Bursts (n=3,000 runs)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 text-[14px] text-text-muted pointer-events-none">expand_more</span>
+</div>
+<!-- Mode Selector Toggle -->
+<div class="inline-flex p-0.5 rounded bg-surface-subtle border border-border-subtle">
+<button class="mode-toggle-btn px-2.5 py-1 text-label-sm font-label-sm rounded bg-primary text-white font-bold transition-all" onclick="toggleMode(this, 'compare')">
+            Compare: Fixed vs. Adaptive
+          </button>
+<button class="mode-toggle-btn px-2.5 py-1 text-label-sm font-label-sm text-text-body rounded transition-all" onclick="toggleMode(this, 'fixed')">
+            Fixed Only
+          </button>
+<button class="mode-toggle-btn px-2.5 py-1 text-label-sm font-label-sm text-text-body rounded transition-all" onclick="toggleMode(this, 'adaptive')">
+            Adaptive Only
+          </button>
+</div>
+<!-- Run Benchmark Button -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-container text-white font-bold rounded text-label-sm font-label-sm transition-all shadow-sm" onclick="runBenchmarkSim()">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+<span>Run New Benchmark</span>
+</button>
+<!-- Export Audit Report -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-surface-card border border-border-subtle hover:bg-surface-subtle text-text-heading rounded text-label-sm font-label-sm transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">download</span>
+<span>Export Audit (CSV/JSON)</span>
+</button>
+<!-- Reset Baseline -->
+<button class="p-1.5 bg-surface-card border border-border-subtle hover:bg-surface-subtle text-text-muted hover:text-text-heading rounded transition-colors shadow-sm" title="Reset Baseline">
+<span class="material-symbols-outlined text-[16px]">restart_alt</span>
+</button>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Top KPI Comparison Cards (Side-by-Side Impact Metrics) -->
+<section class="px-margin py-space-sm">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-gutter">
+<!-- Metric 1: Average Latency -->
+<div class="bg-surface-card border border-border-subtle p-space-md rounded-xl flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div>
+<div class="flex items-center justify-between text-text-muted text-label-sm font-label-sm uppercase tracking-wider mb-2">
+<span>Average Latency</span>
+<span class="material-symbols-outlined text-[16px] text-primary">speed</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="font-headline-xl text-headline-xl text-text-heading font-bold tracking-tight">412</span>
+<span class="font-label-md text-label-md text-text-muted">ms</span>
+<span class="ml-auto inline-flex items-center gap-0.5 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">trending_down</span> -77.6%
+            </span>
+</div>
+</div>
+<div class="pt-space-xs bg-surface-subtle border-t border-border-subtle -mx-space-md -mb-space-md px-space-md py-2 text-label-sm font-label-sm">
+<div class="flex items-center justify-between text-text-muted">
+<span>Fixed Pipeline:</span>
+<span class="line-through">1,842 ms</span>
+</div>
+<div class="flex items-center justify-between text-state-verified font-semibold mt-0.5">
+<span>Time Saved:</span>
+<span>-1,430 ms / req</span>
+</div>
+</div>
+</div>
+<!-- Metric 2: Cost per 1k Inferences -->
+<div class="bg-surface-card border border-border-subtle p-space-md rounded-xl flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div>
+<div class="flex items-center justify-between text-text-muted text-label-sm font-label-sm uppercase tracking-wider mb-2">
+<span>Cost / 1k Inferences</span>
+<span class="material-symbols-outlined text-[16px] text-state-verified">payments</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="font-headline-xl text-headline-xl text-text-heading font-bold tracking-tight">$3.10</span>
+<span class="ml-auto inline-flex items-center gap-0.5 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">trending_down</span> -83.2%
+            </span>
+</div>
+</div>
+<div class="pt-space-xs bg-surface-subtle border-t border-border-subtle -mx-space-md -mb-space-md px-space-md py-2 text-label-sm font-label-sm">
+<div class="flex items-center justify-between text-text-muted">
+<span>Fixed Pipeline:</span>
+<span class="line-through">$18.40</span>
+</div>
+<div class="flex items-center justify-between text-state-verified font-semibold mt-0.5">
+<span>Net Arbitrage:</span>
+<span>$15.30 saved / 1k</span>
+</div>
+</div>
+</div>
+<!-- Metric 3: Token Footprint -->
+<div class="bg-surface-card border border-border-subtle p-space-md rounded-xl flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div>
+<div class="flex items-center justify-between text-text-muted text-label-sm font-label-sm uppercase tracking-wider mb-2">
+<span>Avg Tokens / Req</span>
+<span class="material-symbols-outlined text-[16px] text-state-risk">data_array</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="font-headline-xl text-headline-xl text-text-heading font-bold tracking-tight">680</span>
+<span class="font-label-md text-label-md text-text-muted">toks</span>
+<span class="ml-auto inline-flex items-center gap-0.5 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">trending_down</span> -72.2%
+            </span>
+</div>
+</div>
+<div class="pt-space-xs bg-surface-subtle border-t border-border-subtle -mx-space-md -mb-space-md px-space-md py-2 text-label-sm font-label-sm">
+<div class="flex items-center justify-between text-text-muted">
+<span>Fixed Pipeline:</span>
+<span class="line-through">2,450 tokens</span>
+</div>
+<div class="flex items-center justify-between text-primary font-semibold mt-0.5">
+<span>Pruned Redundancy:</span>
+<span>Fast-Path rules</span>
+</div>
+</div>
+</div>
+<!-- Metric 4: Answer Accuracy & Grounding -->
+<div class="bg-surface-card border border-border-subtle p-space-md rounded-xl flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div>
+<div class="flex items-center justify-between text-text-muted text-label-sm font-label-sm uppercase tracking-wider mb-2">
+<span>Factual Grounding</span>
+<span class="material-symbols-outlined text-[16px] text-primary">verified</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="font-headline-xl text-headline-xl text-text-heading font-bold tracking-tight">99.4%</span>
+<span class="ml-auto inline-flex items-center gap-0.5 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">trending_up</span> +5.3%
+            </span>
+</div>
+</div>
+<div class="pt-space-xs bg-surface-subtle border-t border-border-subtle -mx-space-md -mb-space-md px-space-md py-2 text-label-sm font-label-sm">
+<div class="flex items-center justify-between text-text-muted">
+<span>Fixed Pipeline:</span>
+<span>94.1%</span>
+</div>
+<div class="flex items-center justify-between text-state-verified font-semibold mt-0.5">
+<span>Dual-Source Check:</span>
+<span>Zero Hallucinations</span>
+</div>
+</div>
+</div>
+<!-- Metric 5: Human Escalation Precision -->
+<div class="bg-surface-card border border-border-subtle p-space-md rounded-xl flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div>
+<div class="flex items-center justify-between text-text-muted text-label-sm font-label-sm uppercase tracking-wider mb-2">
+<span>Escalation Precision</span>
+<span class="material-symbols-outlined text-[16px] text-state-risk">support_agent</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="font-headline-xl text-headline-xl text-text-heading font-bold tracking-tight">98.8%</span>
+<span class="ml-auto inline-flex items-center gap-0.5 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">trending_up</span> +56.5%
+            </span>
+</div>
+</div>
+<div class="pt-space-xs bg-surface-subtle border-t border-border-subtle -mx-space-md -mb-space-md px-space-md py-2 text-label-sm font-label-sm">
+<div class="flex items-center justify-between text-text-muted">
+<span>Fixed Pipeline:</span>
+<span class="line-through">42.3% (noisy)</span>
+</div>
+<div class="flex items-center justify-between text-state-verified font-semibold mt-0.5">
+<span>Human Fatigue:</span>
+<span>-91% false alarms</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Deep Visualizations (Archetype Latency Distribution + Verification Matrix) -->
+<section class="px-margin py-space-md">
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter">
+<!-- PANEL A: Latency & Cost Distribution Across Request Archetypes (7 Cols) -->
+<div class="xl:col-span-7 bg-surface-card border border-border-subtle p-space-lg rounded-xl flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-start justify-between mb-space-md">
+<div>
+<div class="font-label-sm text-label-sm uppercase text-text-muted">Compute Efficiency Profile</div>
+<h2 class="font-headline-md text-headline-md text-text-heading">Execution Latency by Query Archetype</h2>
+<p class="font-body-sm text-body-sm text-text-body mt-0.5">
+                Why fixed linear agents bottleneck: rigid static chains execute expensive multi-agent consensus even on simple questions.
+              </p>
+</div>
+<!-- Legend -->
+<div class="flex items-center gap-space-sm font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-sm bg-slate-400"></span>
+<span class="text-text-body">Fixed Pipeline</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-sm bg-primary"></span>
+<span class="text-primary font-bold">NeuroRoute Adaptive</span>
+</div>
+</div>
+</div>
+<!-- Comparative Archetype Bars -->
+<div class="space-y-space-md mt-space-md">
+<!-- Archetype 1: Simple FAQs / Business Hours -->
+<div class="bg-surface-subtle border border-border-subtle p-space-sm rounded-lg">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-card border border-border-subtle text-primary font-semibold">01</span>
+<span class="font-body-md text-body-md font-semibold text-text-heading">Simple FAQs &amp; Opening Hours</span>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 rounded">Rule Fast-Path (-96.6%)</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">
+<span>Fixed: 1,420ms ($0.015)</span>
+<span class="mx-1">→</span>
+<span class="text-state-verified font-bold">NeuroRoute: 48ms ($0.0001)</span>
+</div>
+</div>
+<!-- Dual visual bar -->
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-text-muted w-12">FIXED</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-slate-400 h-full rounded" style="width: 59%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted w-16 text-right">1,420ms</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-primary font-bold w-12">NEURO</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-primary h-full rounded" style="width: 2.1%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-bold w-16 text-right">48ms</span>
+</div>
+</div>
+</div>
+<!-- Archetype 2: Single Tool Booking Query -->
+<div class="bg-surface-subtle border border-border-subtle p-space-sm rounded-lg">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-card border border-border-subtle text-primary font-semibold">02</span>
+<span class="font-body-md text-body-md font-semibold text-text-heading">Single Tool Booking Mutation</span>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 rounded">Direct SQL Dispatch (-80.5%)</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">
+<span>Fixed: 1,750ms ($0.018)</span>
+<span class="mx-1">→</span>
+<span class="text-state-verified font-bold">NeuroRoute: 340ms ($0.0032)</span>
+</div>
+</div>
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-text-muted w-12">FIXED</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-slate-400 h-full rounded" style="width: 73%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted w-16 text-right">1,750ms</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-primary font-bold w-12">NEURO</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-primary h-full rounded" style="width: 14.2%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-bold w-16 text-right">340ms</span>
+</div>
+</div>
+</div>
+<!-- Archetype 3: Policy Document RAG -->
+<div class="bg-surface-subtle border border-border-subtle p-space-sm rounded-lg">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-card border border-border-subtle text-primary font-semibold">03</span>
+<span class="font-body-md text-body-md font-semibold text-text-heading">Weather / Cancellation Policy RAG</span>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 rounded">Selective Vector Search (-70.4%)</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">
+<span>Fixed: 2,100ms ($0.022)</span>
+<span class="mx-1">→</span>
+<span class="text-state-verified font-bold">NeuroRoute: 620ms ($0.0068)</span>
+</div>
+</div>
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-text-muted w-12">FIXED</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-slate-400 h-full rounded" style="width: 88%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted w-16 text-right">2,100ms</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-primary font-bold w-12">NEURO</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-primary h-full rounded" style="width: 25.8%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-bold w-16 text-right">620ms</span>
+</div>
+</div>
+</div>
+<!-- Archetype 4: Complex Dispute / Payment Mismatch -->
+<div class="bg-surface-subtle border border-border-subtle p-space-sm rounded-lg">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-card border border-border-subtle text-primary font-semibold">04</span>
+<span class="font-body-md text-body-md font-semibold text-text-heading">Payment Mismatch &amp; Human SLA</span>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 rounded">Corroborated DAG (-50.2%)</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">
+<span>Fixed: 2,380ms ($0.026)</span>
+<span class="mx-1">→</span>
+<span class="text-state-verified font-bold">NeuroRoute: 1,185ms ($0.0148)</span>
+</div>
+</div>
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-text-muted w-12">FIXED</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-slate-400 h-full rounded" style="width: 99%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted w-16 text-right">2,380ms</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[9px] text-primary font-bold w-12">NEURO</span>
+<div class="w-full bg-border-subtle/60 h-2 rounded overflow-hidden">
+<div class="bg-primary h-full rounded" style="width: 49.3%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-bold w-16 text-right">1,185ms</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-border-subtle flex items-center justify-between text-label-sm font-label-sm text-text-muted">
+<span>Scale: Normalized against 2,400ms worst-case fixed timeout SLA.</span>
+<span class="text-primary flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[14px]">insights</span>
+            Dynamic short-circuiting saves 1.8M compute tokens/day
+          </span>
+</div>
+</div>
+<!-- PANEL B: Verification & Containment Matrix (5 Cols) -->
+<div class="xl:col-span-5 bg-surface-card border border-border-subtle p-space-lg rounded-xl flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div>
+<div class="font-label-sm text-label-sm uppercase text-text-muted">Reliability Safeguards</div>
+<h2 class="font-headline-md text-headline-md text-text-heading">Verification &amp; Safety Matrix</h2>
+</div>
+<span class="px-2 py-0.5 rounded font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+              0 Silent Failures
+            </span>
+</div>
+<!-- Metric Cards Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm mb-space-md">
+<!-- Containment Rate -->
+<div class="p-space-sm rounded-lg bg-surface-subtle border border-border-subtle flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase">Hallucination Defense</span>
+<div class="my-2">
+<div class="font-headline-lg text-headline-lg text-state-verified font-bold">99.8%</div>
+<div class="font-body-sm text-body-sm text-text-body">Fixed Chain: 82.4%</div>
+</div>
+<div class="w-full bg-border-subtle/60 h-1.5 rounded-full overflow-hidden">
+<div class="bg-state-verified h-full" style="width: 99.8%"></div>
+</div>
+</div>
+<!-- Unnecessary Tools Pruned -->
+<div class="p-space-sm rounded-lg bg-surface-subtle border border-border-subtle flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase">Tool Calls Pruned</span>
+<div class="my-2">
+<div class="font-headline-lg text-headline-lg text-primary font-bold">4,820</div>
+<div class="font-body-sm text-body-sm text-text-body">Prevented wasteful API loops</div>
+</div>
+<div class="w-full bg-border-subtle/60 h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full" style="width: 78%"></div>
+</div>
+</div>
+<!-- Execution Failures -->
+<div class="p-space-sm rounded-lg bg-surface-subtle border border-border-subtle flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase">Timeout / Failure Rate</span>
+<div class="my-2">
+<div class="font-headline-lg text-headline-lg text-text-heading font-bold">0.1%</div>
+<div class="font-body-sm text-body-sm text-text-muted">Fixed Chain: <span class="text-state-breach font-semibold">4.2%</span></div>
+</div>
+<div class="w-full bg-border-subtle/60 h-1.5 rounded-full overflow-hidden">
+<div class="bg-state-breach h-full" style="width: 1%"></div>
+</div>
+</div>
+<!-- Human Route Precision -->
+<div class="p-space-sm rounded-lg bg-surface-subtle border border-border-subtle flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase">Discrepancy Proof</span>
+<div class="my-2">
+<div class="font-headline-lg text-headline-lg text-state-risk font-bold">100%</div>
+<div class="font-body-sm text-body-sm text-text-body">All escalations pre-audited</div>
+</div>
+<div class="w-full bg-border-subtle/60 h-1.5 rounded-full overflow-hidden">
+<div class="bg-state-risk h-full" style="width: 100%"></div>
+</div>
+</div>
+</div>
+<!-- Inline SVG Visualizer: State Corroboration Diagram -->
+<div class="p-space-sm rounded-lg bg-surface-subtle border border-border-subtle">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-text-heading font-semibold">Dynamic Consensus Topology</span>
+<span class="font-label-sm text-[10px] text-text-muted font-mono">DAG VERIFICATION LAYER</span>
+</div>
+<div class="w-full h-24 flex items-center justify-center">
+<svg class="w-full h-full" fill="none" viewbox="0 0 460 85" xmlns="http://www.w3.org/2000/svg">
+<!-- Nodes -->
+<circle cx="40" cy="42" fill="#ffffff" r="14" stroke="#006194" stroke-width="2"></circle>
+<text fill="#006194" font-family="JetBrains Mono" font-size="9" font-weight="bold" text-anchor="middle" x="40" y="46">IN</text>
+<!-- Line 1 to intent splitter -->
+<path d="M54 42 H 100" stroke="#006194" stroke-dasharray="3 3" stroke-width="2"></path>
+<!-- Splitter Node -->
+<rect fill="#ffffff" height="36" rx="4" stroke="#006194" stroke-width="1.5" width="70" x="100" y="24"></rect>
+<text fill="#0F172A" font-family="JetBrains Mono" font-size="9" font-weight="600" text-anchor="middle" x="135" y="45">DAG Router</text>
+<!-- Branches -->
+<path d="M170 34 C 200 34, 210 20, 240 20" stroke="#059669" stroke-width="2"></path>
+<path d="M170 50 C 200 50, 210 65, 240 65" stroke="#d97706" stroke-width="2"></path>
+<!-- Fast path node -->
+<rect fill="#ecfdf5" height="24" rx="4" stroke="#059669" stroke-width="1.5" width="90" x="240" y="8"></rect>
+<text fill="#059669" font-family="JetBrains Mono" font-size="8.5" font-weight="bold" text-anchor="middle" x="285" y="24">Fast-Path (0 LLM)</text>
+<!-- Deep verification node -->
+<rect fill="#fffbeb" height="24" rx="4" stroke="#d97706" stroke-width="1.5" width="90" x="240" y="53"></rect>
+<text fill="#d97706" font-family="JetBrains Mono" font-size="8.5" font-weight="bold" text-anchor="middle" x="285" y="69">Cross-State Corrob</text>
+<!-- Confluence to Output -->
+<path d="M330 20 C 360 20, 370 42, 390 42" stroke="#059669" stroke-width="2"></path>
+<path d="M330 65 C 360 65, 370 42, 390 42" stroke="#d97706" stroke-width="2"></path>
+<!-- Output Node -->
+<circle cx="410" cy="42" fill="#ecfdf5" r="14" stroke="#059669" stroke-width="2"></circle>
+<text fill="#059669" font-family="JetBrains Mono" font-size="9" font-weight="bold" text-anchor="middle" x="410" y="46">OK</text>
+</svg>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-border-subtle flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-text-muted">Continuous Audit Engine:</span>
+<span class="text-state-verified font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified"></span>
+            Pass Rate: 100% on Seeded Adversarial Prompts
+          </span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: Detailed Benchmark Test Run Table (Comprehensive Granular Audit) -->
+<section class="px-margin py-space-md">
+<div class="bg-surface-card border border-border-subtle rounded-xl p-space-lg shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-headline-md text-text-heading">Granular Execution Audit Log</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary/10 text-primary font-mono font-semibold">
+              Showing 8 Representative Cases
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-text-body mt-0.5">
+            Zero-shot side-by-side run logs comparing fixed sequential execution pipelines vs. NeuroRoute dynamic routing trees.
+          </p>
+</div>
+<!-- Filter / Quick Archetype Selector -->
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm">
+<span class="text-text-muted">Filter Intent:</span>
+<button class="px-2 py-1 rounded bg-primary/10 text-primary font-bold">All (8)</button>
+<button class="px-2 py-1 rounded hover:bg-surface-subtle text-text-body transition-colors">Fast-Path</button>
+<button class="px-2 py-1 rounded hover:bg-surface-subtle text-text-body transition-colors">Discrepancy</button>
+<button class="px-2 py-1 rounded hover:bg-surface-subtle text-text-body transition-colors">DB Mutation</button>
+</div>
+</div>
+<!-- Virtual / Responsive Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="font-label-sm text-label-sm uppercase text-text-muted bg-surface-subtle border-y border-border-subtle">
+<th class="py-2.5 px-3">Test ID</th>
+<th class="py-2.5 px-3 min-w-[220px]">Scenario &amp; Query</th>
+<th class="py-2.5 px-3">Archetype</th>
+<th class="py-2.5 px-3 min-w-[190px]">Fixed Pipeline Trace</th>
+<th class="py-2.5 px-3 min-w-[210px]">NeuroRoute Dynamic Route</th>
+<th class="py-2.5 px-3 text-right">Latency Delta</th>
+<th class="py-2.5 px-3 text-right">Cost Delta</th>
+<th class="py-2.5 px-3">Grounding Status</th>
+<th class="py-2.5 px-3 text-center">Audit</th>
+</tr>
+</thead>
+<tbody class="text-text-body divide-y divide-border-subtle">
+<!-- Row 1: Fast-Path FAQ -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-801</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"What are opening hours on Sunday?"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Context: General info lookup, public tenant calendar</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold uppercase">
+                  Fast-Path FAQ
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Full RAG + Claude 3.5 Sonnet + Validator</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-state-verified font-semibold">Direct Memory Cache Hit</span>
+<span class="text-text-muted text-[10px] block">0 LLM calls spawned</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 48ms</div>
+<div class="text-text-muted text-[10px] line-through">1,420ms (-96%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0001</div>
+<div class="text-text-muted text-[10px] line-through">$0.0150</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">check_circle</span> 100% Grounded
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 2: Booking DB Mutation -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-802</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"Book court 2 at 7pm today"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Intent: Slot lock + reservation insertion</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold uppercase">
+                  DB Mutation
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Planner LLM → 3 Tool Calls → Consensus LLM</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-primary font-semibold">Direct SQL Execution + Llama-3 Verifier</span>
+<span class="text-text-muted text-[10px] block">Pruned redundant planning chain</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 340ms</div>
+<div class="text-text-muted text-[10px] line-through">1,750ms (-80%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0032</div>
+<div class="text-text-muted text-[10px] line-through">$0.0180</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">verified</span> ACID Locked
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 3: Complex Dispute & State Mismatch -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-803</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"Payment of $90 deducted but booking unconfirmed #BK-9921"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Critical dispute: Stripe charge captured vs. DB missing record</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-bold uppercase">
+                  Discrepancy Escalation
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Looping Retry Agent (Hallucinated apology)</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-state-risk font-semibold">Parallel Stripe API + SQL → Confirmed Gap</span>
+<span class="text-text-muted text-[10px] block">Auto-drafted Tier-2 escalation package</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 1,185ms</div>
+<div class="text-text-muted text-[10px] line-through">2,380ms (-50%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0148</div>
+<div class="text-text-muted text-[10px] line-through">$0.0260</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+<span class="material-symbols-outlined text-[12px]">support_agent</span> SLA Escalated
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 4: Weather Cancellation Policy RAG -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-804</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"What is your refund policy during heavy rain / outdoor storms?"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Unstructured clause lookup in 45-page facility policy</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-bold uppercase">
+                  RAG Policy
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Full PDF re-embedding + Generative Re-write</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-primary font-semibold">Pre-indexed Chunk Vector Match + Clause Anchor</span>
+<span class="text-text-muted text-[10px] block">Returned verified Section 4.2 verbatim</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 620ms</div>
+<div class="text-text-muted text-[10px] line-through">2,100ms (-70%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0068</div>
+<div class="text-text-muted text-[10px] line-through">$0.0220</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">verified</span> 100% Grounded
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 5: Booking Cancellation -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-805</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"Cancel my reservation #BK-4412"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Cancellation policy check (&gt;24hr) then DB status flip</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold uppercase">
+                  DB Mutation
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Tool Sequence (Check Policy LLM → DB → Email Agent)</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-primary font-semibold">Atomic Policy Evaluation Function → SQL Commit</span>
+<span class="text-text-muted text-[10px] block">Deterministic business rule</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 280ms</div>
+<div class="text-text-muted text-[10px] line-through">1,890ms (-85%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0021</div>
+<div class="text-text-muted text-[10px] line-through">$0.0195</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">verified</span> Refund Issued
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 6: Equipment Rental Add-on -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-806</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"Add 2 tennis rackets and ball basket to BK-8812"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Inventory availability check + line item billing recalculation</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold uppercase">
+                  DB Mutation
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Multi-step Agent Tool Calls (4 Roundtrips)</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-primary font-semibold">Stock Verification Branch → Ledger Update</span>
+<span class="text-text-muted text-[10px] block">Parallel validation DAG</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 410ms</div>
+<div class="text-text-muted text-[10px] line-through">1,940ms (-78%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0039</div>
+<div class="text-text-muted text-[10px] line-through">$0.0210</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">verified</span> Stock Reserved
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 7: Unregistered Charge Dispute -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-807</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"Why was my card billed $25 twice for locker access?"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Duplicate POS authorization token lookup</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-bold uppercase">
+                  Discrepancy Escalation
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Generic Chatbot response ("Please contact support")</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-state-risk font-semibold">Payment Gateway Idempotency Check → Confirmed Dup</span>
+<span class="text-text-muted text-[10px] block">Auto-reversal webhook dispatched</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 890ms</div>
+<div class="text-text-muted text-[10px] line-through">2,250ms (-60%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0094</div>
+<div class="text-text-muted text-[10px] line-through">$0.0245</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">currency_exchange</span> Void Issued
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+<!-- Row 8: Membership Upgrade Ingestion -->
+<tr class="hover:bg-surface-subtle/60 transition-colors group">
+<td class="py-3 px-3 font-label-md text-label-md text-primary font-bold">#TC-808</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-text-heading">"Can I upgrade my monthly court pass to VIP Diamond?"</div>
+<div class="text-text-muted font-label-sm text-[11px] truncate">Tier differential calculation and proration policy</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold uppercase">
+                  Fast-Path FAQ
+                </span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm text-text-muted">
+<span class="line-through">Full RAG + Prompt Chaining</span>
+</td>
+<td class="py-3 px-3 font-label-sm text-label-sm">
+<span class="text-state-verified font-semibold">Proration Engine Rule Hit + Stripe Checkout Link</span>
+<span class="text-text-muted text-[10px] block">0 prompt tokens spent</span>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">⚡ 58ms</div>
+<div class="text-text-muted text-[10px] line-through">1,610ms (-96%)</div>
+</td>
+<td class="py-3 px-3 text-right font-label-md text-label-md">
+<div class="text-state-verified font-bold">$0.0002</div>
+<div class="text-text-muted text-[10px] line-through">$0.0170</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="material-symbols-outlined text-[12px]">check_circle</span> 100% Grounded
+                </span>
+</td>
+<td class="py-3 px-3 text-center">
+<button class="p-1 rounded bg-surface-subtle hover:bg-border-subtle/50 text-text-muted hover:text-primary transition-colors" title="Inspect Trace">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Stats -->
+<div class="mt-space-md pt-space-sm border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm font-label-sm text-label-sm text-text-muted">
+<div class="flex items-center gap-4">
+<span>Displaying 8 of 1,250 evaluated transactions</span>
+<span class="text-border-strong">|</span>
+<span class="text-text-heading font-semibold">Mean Absolute Error (MAE): 0.000%</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-2 py-1 rounded bg-surface-subtle border border-border-subtle hover:bg-border-subtle/50 text-text-heading transition-colors">Previous</button>
+<span class="text-primary font-bold">Page 1 of 156</span>
+<button class="px-2 py-1 rounded bg-surface-subtle border border-border-subtle hover:bg-border-subtle/50 text-text-heading transition-colors">Next</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 5: Benchmark Methodology & Reproducibility Note (Executive Note for Judges) -->
+<section class="px-margin pt-space-sm pb-space-xl">
+<div class="bg-surface-card border border-border-subtle rounded-xl p-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg shadow-sm">
+<div class="max-w-4xl">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold mb-1">
+<span class="material-symbols-outlined text-[16px]">science</span>
+<span>Deterministic Benchmark Methodology &amp; Reproducibility Guard</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-text-heading mb-2">
+          100% Reproducible Synthetic Workload Evaluation
+        </h3>
+<p class="font-body-md text-body-md text-text-body leading-relaxed">
+          Evaluated against a calibrated corpus of <strong class="text-text-heading">1,250 representative enterprise customer transactions</strong> featuring simulated state race conditions, database ledger discrepancies, concurrent booking locks, and 45-page facility policy documents. Both engines operated with <strong class="text-text-heading">Temperature = 0.0</strong> to eliminate sampling variance.
+        </p>
+<div class="flex flex-wrap items-center gap-space-md mt-space-sm font-label-sm text-label-sm text-text-muted">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-state-verified">check</span>
+<span>Identified Zero Regressions</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-state-verified">check</span>
+<span>Independent Grounding Corroboration</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-state-verified">check</span>
+<span>Real-time Token Counting via Tiktoken</span>
+</div>
+</div>
+</div>
+<!-- Action Box: Download Bundle -->
+<div class="flex flex-col sm:flex-row lg:flex-col gap-space-sm flex-shrink-0">
+<button class="flex items-center justify-center gap-2 px-space-md py-2.5 bg-primary text-white font-bold rounded font-label-sm text-label-sm hover:bg-primary-container transition-all shadow-sm">
+<span class="material-symbols-outlined text-[18px]">download_for_offline</span>
+<span>Download Audit Bundle (.CSV + .JSON)</span>
+</button>
+<button class="flex items-center justify-center gap-2 px-space-md py-2 bg-surface-subtle border border-border-subtle hover:bg-border-subtle/50 text-text-heading rounded font-label-sm text-label-sm transition-colors">
+<span class="material-symbols-outlined text-[16px] text-text-muted">picture_as_pdf</span>
+<span>Judge Executive Summary (PDF)</span>
+</button>
+</div>
+</div>
+</section>
+</div></main></div></body></html>

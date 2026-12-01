@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-card": "#FFFFFF",
+          "surface-dim": "#cbdbf5",
+          "error-container": "#ffdad6",
+          "on-surface": "#0b1c30",
+          "canvas-bg": "#F8FAFC",
+          "on-tertiary-fixed-variant": "#6e3900",
+          "surface-container-low": "#eff4ff",
+          "state-verified": "#059669",
+          "surface-bright": "#f8f9ff",
+          "accent-teal": "#0891B2",
+          "surface-container-high": "#dce9ff",
+          "primary-container": "#007bb9",
+          "secondary-fixed-dim": "#68dba9",
+          "on-secondary-container": "#00714e",
+          "surface": "#f8f9ff",
+          "on-primary-container": "#fdfcff",
+          "primary-fixed": "#cce5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-error": "#ffffff",
+          "border-subtle": "#E2E8F0",
+          "state-verified-bright": "#10B981",
+          "primary-fixed-dim": "#93ccff",
+          "secondary-container": "#82f5c1",
+          "text-muted": "#64748B",
+          "tertiary-container": "#b15f00",
+          "secondary": "#006c4a",
+          "tertiary": "#8d4b00",
+          "tertiary-fixed-dim": "#ffb77d",
+          "on-error-container": "#93000a",
+          "state-breach": "#E11D48",
+          "inverse-primary": "#93ccff",
+          "surface-container": "#e5eeff",
+          "on-primary-fixed": "#001d31",
+          "inverse-on-surface": "#eaf1ff",
+          "on-secondary-fixed": "#002114",
+          "border-strong": "#CBD5E1",
+          "on-primary-fixed-variant": "#004b73",
+          "on-tertiary-container": "#fffbff",
+          "surface-subtle": "#F1F5F9",
+          "outline-variant": "#bfc7d2",
+          "on-primary": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "surface-variant": "#d3e4fe",
+          "on-tertiary-fixed": "#2f1500",
+          "inverse-surface": "#213145",
+          "surface-container-lowest": "#ffffff",
+          "error": "#ba1a1a",
+          "on-secondary-fixed-variant": "#005137",
+          "text-heading": "#0F172A",
+          "on-surface-variant": "#3f4850",
+          "background": "#f8f9ff",
+          "tertiary-fixed": "#ffdcc3",
+          "primary": "#006194",
+          "on-secondary": "#ffffff",
+          "state-risk": "#D97706",
+          "outline": "#707881",
+          "on-background": "#0b1c30",
+          "text-body": "#334155",
+          "secondary-fixed": "#85f8c4",
+          "surface-tint": "#006398"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "space-md": "0.75rem",
+          "space-lg": "1.25rem",
+          "gutter": "1rem",
+          "margin-mobile": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "2rem",
+          "space-sm": "0.5rem",
+          "gutter-mobile": "0.75rem",
+          "margin": "1.5rem"
+        },
+        "fontFamily": {
+          "body-sm": [
+            "Inter"
+          ],
+          "headline-xl-mobile": [
+            "Inter"
+          ],
+          "label-lg": [
+            "JetBrains Mono"
+          ],
+          "headline-md": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "headline-lg-mobile": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Inter"
+          ],
+          "label-md": [
+            "JetBrains Mono"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "label-sm": [
+            "JetBrains Mono"
+          ],
+          "headline-xl": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl-mobile": [
+            "30px",
+            {
+              "lineHeight": "38px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-lg": [
+            "13px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-md": [
+            "20px",
+            {
+              "lineHeight": "28px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "-0.005em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-lg-mobile": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "28px",
+            {
+              "lineHeight": "36px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-md": [
+            "11px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "400"
+            }
+          ],
+          "label-sm": [
+            "10px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.04em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl": [
+            "40px",
+            {
+              "lineHeight": "48px",
+              "letterSpacing": "-0.03em",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      },
+    },
+  }
+</script></head><body class="bg-canvas-bg font-body-md text-body-md text-text-body antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-card z-50 flex flex-col justify-between border-r border-border-subtle"><div class="flex flex-col flex-1 min-h-0"><div class="h-16 px-space-md flex items-center justify-between border-b border-border-subtle bg-surface-card"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary-fixed/60 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[18px]">hub</span></div><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-tight text-text-heading">NeuroRoute</span><span class="font-label-sm text-label-sm uppercase px-1.5 py-0.5 rounded bg-surface-subtle text-primary font-bold border border-primary/20">v2.4-KINETIC</span></div></div></div><nav class="flex-1 px-space-sm py-space-md space-y-1 overflow-y-auto" data-active-classes="bg-surface-subtle text-primary font-bold shadow-[inset_2px_0_0_0_#006194]"><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="overview-dashboard" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">space_dashboard</span><span class="font-body-md text-body-md">Overview Dashboard</span></div></a><a aria-current="page" class="flex items-center justify-between px-space-sm py-space-xs rounded transition-colors bg-surface-subtle text-primary font-bold shadow-[inset_2px_0_0_0_#006194]" data-path="ai-playground" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">smart_toy</span><span class="font-body-md text-body-md">AI Playground</span></div><span class="flex items-center gap-1 font-label-sm text-label-sm text-state-verified bg-secondary-container/40 px-1.5 py-0.5 rounded border border-state-verified/20"><span class="w-1.5 h-1.5 rounded-full bg-state-verified animate-pulse"></span>Interactive</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="route-visualizer" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">account_tree</span><span class="font-body-md text-body-md">Route Visualizer</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="verification-center" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">verified_user</span><span class="font-body-md text-body-md">Verification Center</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="benchmark-analytics" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">analytics</span><span class="font-body-md text-body-md">Benchmark &amp; Analytics</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="execution-history" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-body-md text-body-md">Execution History</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="business-knowledge" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">menu_book</span><span class="font-body-md text-body-md">Business Knowledge</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">tune</span><span class="font-body-md text-body-md">Settings</span></div></a></nav></div><div class="p-space-sm space-y-space-sm border-t border-border-subtle bg-surface-card"><div class="p-space-sm rounded bg-surface-subtle border border-border-subtle"><div class="flex items-center justify-between text-label-sm font-label-sm text-text-muted mb-1"><span>ENGINE STATUS</span><span class="w-2 h-2 rounded-full bg-state-verified animate-ping"></span></div><div class="font-label-md text-label-md text-text-heading flex items-center justify-between"><span>Neural Router</span><span class="text-state-verified font-semibold">Online (14ms)</span></div><div class="font-label-sm text-label-sm text-text-muted truncate mt-0.5">Claude 3.5 Sonnet / Llama 3 Fast</div></div><div class="flex items-center justify-between pt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="relative flex-shrink-0"><div class="w-8 h-8 rounded-full bg-primary-fixed/70 flex items-center justify-center font-bold text-label-md text-primary ring-1 ring-primary/30">AV</div><span class="absolute bottom-0 right-0 w-2 h-2 bg-state-verified rounded-full ring-2 ring-surface-card"></span></div><div class="min-w-0"><div class="font-body-sm text-body-sm font-semibold text-text-heading truncate">Alex Vance</div><div class="font-label-sm text-label-sm text-text-muted truncate">Lead AI Architect</div></div></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-tertiary-fixed/50 text-on-tertiary-fixed-variant border border-tertiary/20 flex-shrink-0">Demo</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-card/90 backdrop-blur-xl border-b border-border-subtle z-40 px-space-md flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs font-label-md text-label-md text-text-muted"><span class="material-symbols-outlined text-[16px] text-primary">dns</span><span>NeuroRoute</span><span class="text-border-strong">/</span><span class="text-text-heading font-semibold">Engine Core</span></div><div class="hidden xl:flex items-center gap-space-md pl-space-md border-l border-border-subtle font-label-sm text-label-sm"><div class="flex items-center gap-1.5"><span class="text-text-muted">Throughput:</span><span class="text-primary font-semibold">42.8 req/s</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Verification Guard:</span><span class="text-state-verified font-semibold">99.2%</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Cost Savings:</span><span class="text-tertiary font-semibold">68.4%</span></div></div></div><div class="flex items-center gap-space-sm"><button class="flex items-center gap-space-sm px-space-sm py-1.5 bg-surface-subtle hover:bg-surface-container border border-border-subtle rounded text-text-body hover:text-text-heading font-label-sm text-label-sm transition-colors"><span class="material-symbols-outlined text-[16px] text-text-muted">search</span><span>Quick Route Inspect</span><kbd class="px-1 py-0.5 rounded bg-surface-card border border-border-subtle text-text-muted text-[9px]">⌘K</kbd></button><button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-primary text-on-primary font-bold rounded text-label-sm font-label-sm hover:bg-primary-container transition-colors shadow-sm"><span class="material-symbols-outlined text-[16px]">play_arrow</span><span>Test in Playground</span></button><div class="h-5 w-px bg-border-subtle mx-space-xs"></div><button class="relative p-1.5 text-text-body hover:text-text-heading hover:bg-surface-subtle rounded transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-4 h-4 bg-primary text-on-primary font-label-sm text-[9px] font-bold rounded-full flex items-center justify-center">3</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-primary/40" src="https://lh3.googleusercontent.com/aida/ALJJyrDycC5HTZ7ChFtfSOyMyiZhwVh52CFEe0FO8L5Hy96uzV9xFf_RH4MwIdmu9a1noybdSKrqpr8RJBHVyJw7MMXVnTyjC__mUb6jEWd3nkKBHM1nsAoX5eQLskewP4ey49HM3i_mWuMJZ6UDyj3efk5n_gNvyR7lFBGsT_dniu1amI7K6_tujYVMUTWpP20g8yguGiDNptDgZ2g17RGymuaYdZE1d0UtY5apAlfxNY8"/></div></header><main class="relative pt-16 w-full min-h-screen bg-canvas-bg"><div class="flex flex-col w-full">
+<!-- Interactive State Controller for Route Visualizer -->
+<div class="p-space-md xl:p-space-lg flex flex-col gap-space-md">
+<!-- Top Controls & Execution Selector Bar -->
+<div class="bg-surface-card border border-border-subtle rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<!-- Execution Switcher Dropdown & Active Trace Meta -->
+<div class="flex flex-wrap items-center gap-space-sm min-w-0">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-text-muted uppercase tracking-wider">
+<span class="w-2 h-2 rounded-full bg-state-verified animate-pulse"></span>
+<span>Trace Stream</span>
+</div>
+<div class="relative">
+<select class="appearance-none bg-surface-subtle hover:bg-surface-container text-text-heading border border-border-subtle font-label-md text-label-md py-1.5 pl-3 pr-8 rounded transition-colors cursor-pointer outline-none focus:border-primary" id="execution-selector">
+<option selected="" value="turn-2">Turn 2: Payment Mismatch &amp; Unallocated Court (Dispute Escalation - 1,180ms)</option>
+<option value="turn-1">Turn 1: Court 3 &amp; 5 Availability DB Query (Fast Tool - 342ms)</option>
+<option value="faq-rain">FAQ Query: Rain Policy (Vector RAG - 480ms)</option>
+<option value="cache-hours">Static Cache: Business Opening Hours (Zero-LLM - 42ms)</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-text-muted absolute right-2 top-2 pointer-events-none">expand_more</span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-1 rounded bg-surface-subtle border border-border-subtle text-text-body font-label-sm text-label-sm">
+<span class="text-text-muted">Session:</span>
+<span class="text-primary font-mono font-semibold">#SES-4491</span>
+<span class="text-border-strong">/</span>
+<span class="text-tertiary font-mono font-semibold">#BK-9921</span>
+</div>
+</div>
+<!-- Telemetry Badges -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<span class="flex items-center gap-1 px-2 py-1 rounded bg-error-container/60 text-on-error-container font-label-sm text-label-sm font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-state-breach"></span>
+            Risk: Level 4 High
+          </span>
+<span class="flex items-center gap-1 px-2 py-1 rounded bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[13px]">bolt</span>
+            1,185ms <span class="text-on-secondary-container/80">(-655ms Saved)</span>
+</span>
+<span class="flex items-center gap-1 px-2 py-1 rounded bg-surface-subtle border border-border-subtle text-text-body font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[13px] text-tertiary">toll</span>
+            $0.0148
+          </span>
+<span class="flex items-center gap-1 px-2 py-1 rounded bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[13px]">verified</span>
+            Passed w/ Escalation
+          </span>
+</div>
+</div>
+<!-- Action Toolbar -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-on-primary font-bold rounded font-label-md text-label-md hover:bg-primary-container transition-all shadow-sm" id="btn-replay" onclick="replayFlow()">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+<span>Replay Execution Flow</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1.5 bg-surface-subtle hover:bg-surface-container border border-border-subtle text-text-body hover:text-text-heading rounded font-label-sm text-label-sm transition-colors" onclick="fitViewport()">
+<span class="material-symbols-outlined text-[16px]">filter_center_focus</span>
+<span>Fit Viewport</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1.5 bg-tertiary-fixed/50 text-on-tertiary-fixed-variant border border-tertiary/20 rounded font-label-sm text-label-sm hover:bg-tertiary-fixed/80 transition-colors" id="btn-toggle-skipped" onclick="toggleSkipped()">
+<span class="material-symbols-outlined text-[15px]">visibility</span>
+<span id="skipped-label">Skipped Steps: Visible (3)</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 px-2 py-1.5 bg-surface-subtle hover:bg-surface-container border border-border-subtle text-text-body hover:text-text-heading rounded font-label-sm text-label-sm transition-colors" onclick="exportGraphData()">
+<span class="material-symbols-outlined text-[15px]">download</span>
+<span>Export Graph (.svg / .json)</span>
+</button>
+<button class="flex items-center gap-1 px-2 py-1.5 bg-surface-subtle hover:bg-surface-container border border-border-subtle text-text-body hover:text-text-heading rounded font-label-sm text-label-sm transition-colors" onclick="showRawTraceModal()">
+<span class="material-symbols-outlined text-[15px]">data_object</span>
+<span>Raw Trace</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Main Workspace: Interactive Canvas + Live Node Inspection Drawer -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-md items-start">
+<!-- Interactive Dynamic Execution Graph Canvas (Col 1-8) -->
+<div class="xl:col-span-8 flex flex-col gap-space-md">
+<!-- Canvas Background Container -->
+<div class="relative w-full rounded-xl bg-surface-card border border-border-subtle p-space-md overflow-x-auto shadow-sm">
+<!-- Flowchart Canvas Container -->
+<div class="relative min-w-[720px] flex flex-col gap-5 py-2">
+<!-- STEP 1: Incoming Request -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-label-md text-label-md font-bold">01</div>
+<div class="w-0.5 h-12 bg-border-strong my-1"></div>
+</div>
+<div class="node-card flex-1 bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-1" onclick="selectNode('node-1')">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">input</span>
+<span class="font-headline-md text-body-md text-text-heading font-semibold">Incoming Request</span>
+<span class="px-1.5 py-0.2 rounded bg-surface-card border border-border-subtle text-text-muted font-label-sm text-label-sm uppercase">Socket Stream</span>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified"></span> 0.8ms Ingest
+                  </span>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-text-body italic">
+                  “Customer: Payment deducted $90, booking #BK-9921 shows unconfirmed”
+                </p>
+<div class="mt-2 flex items-center gap-3 font-label-sm text-label-sm text-text-muted">
+<span>Channel: Webhook API</span>
+<span>Payload: 412 B</span>
+<span>User: @marcus_v</span>
+</div>
+</div>
+</div>
+<!-- STEP 2: Intent & Complexity Classifier -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-label-md text-label-md font-bold">02</div>
+<div class="w-0.5 h-12 bg-border-strong my-1"></div>
+</div>
+<div class="node-card flex-1 bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-2" onclick="selectNode('node-2')">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">psychology</span>
+<span class="font-headline-md text-body-md text-text-heading font-semibold">Intent &amp; Complexity Classifier</span>
+<span class="px-1.5 py-0.2 rounded bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm font-medium">payment_booking_discrepancy</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted font-mono">12ms (98.4% conf)</span>
+</div>
+<div class="mt-2 flex items-center justify-between gap-2">
+<div class="text-body-sm font-body-sm text-text-body">
+                    Classification: <span class="text-text-heading font-medium">Critical Financial Inconsistency</span>
+</div>
+<div class="w-32 bg-surface-card border border-border-subtle rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-1.5 rounded-full" style="width: 98.4%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 3: Dynamic Route Planner -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center font-label-md text-label-md font-bold">03</div>
+<div class="w-0.5 h-12 bg-border-strong my-1"></div>
+</div>
+<div class="node-card flex-1 bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-3" onclick="selectNode('node-3')">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">alt_route</span>
+<span class="font-headline-md text-body-md text-text-heading font-semibold">Dynamic Route Planner</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed/60 text-on-tertiary-fixed-variant font-label-sm text-label-sm font-medium">Evaluated: 6 Candidates</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted font-mono">18ms</span>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-text-body">
+                  Selected Route: <span class="text-primary font-semibold">Dual-Service Verification + Provisional Hold + Concierge Escalation</span>
+</p>
+<div class="mt-1 text-label-sm font-label-sm text-text-muted">
+                  Synthesized non-standard DAG bypassing typical refund wait queues.
+                </div>
+</div>
+</div>
+<!-- STEP 4: Parallel Tool Invocations (Branch A) -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center font-label-md text-label-md font-bold">04</div>
+<div class="w-0.5 h-24 bg-border-strong my-1"></div>
+</div>
+<div class="flex-1 flex flex-col gap-3">
+<div class="flex items-center justify-between text-label-sm font-label-sm text-text-muted">
+<span class="uppercase tracking-wider">Branch A: Parallel Tool Dispatches</span>
+<span class="text-state-verified font-mono font-semibold">Concurrence: 2 Threads</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<!-- Node 4a -->
+<div class="node-card bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-4a" onclick="selectNode('node-4a')">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-state-verified text-[16px]">account_balance_wallet</span>
+<span class="font-label-md text-label-md font-bold text-text-heading">Stripe Payment Ledger</span>
+</div>
+<span class="text-label-sm font-label-sm text-text-muted font-mono">240ms</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted truncate font-mono">GET /v1/charges/ch_3Mtz982x</div>
+<div class="mt-2 flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-secondary-container/60 text-on-secondary-container font-label-sm text-label-sm font-bold">200 OK</span>
+<span class="font-label-sm text-label-sm text-text-heading font-medium">Captured: $90.00</span>
+</div>
+</div>
+<!-- Node 4b -->
+<div class="node-card bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-4b" onclick="selectNode('node-4b')">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">database</span>
+<span class="font-label-md text-label-md font-bold text-text-heading">Booking MySQL Cluster</span>
+</div>
+<span class="text-label-sm font-label-sm text-text-muted font-mono">65ms</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted truncate font-mono">SELECT status FROM bookings WHERE id='BK-9921'</div>
+<div class="mt-2 flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-error-container/70 text-on-error-container font-label-sm text-label-sm font-bold">UNCONFIRMED</span>
+<span class="font-label-sm text-label-sm text-text-muted">Lock: Expired</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 5: Fact & State Verification Engine (Active Focus) -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md text-label-md font-bold shadow-md">05</div>
+<div class="w-0.5 h-12 bg-border-strong my-1"></div>
+</div>
+<div class="node-card flex-1 bg-surface-card border-2 border-primary p-space-sm rounded-lg cursor-pointer transition-all duration-200 shadow-md" id="card-node-5" onclick="selectNode('node-5')">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">fact_check</span>
+<span class="font-headline-md text-body-md text-primary font-bold">Fact &amp; State Verification Engine</span>
+<span class="px-1.5 py-0.2 rounded bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm font-mono font-semibold">ACTIVE INSPECT</span>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-mono font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> 110ms
+                  </span>
+</div>
+<div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2 text-body-sm font-body-sm">
+<div class="bg-surface-subtle border border-border-subtle p-2 rounded">
+<span class="text-text-muted text-label-sm font-label-sm block mb-0.5">Cross-Check Synthesis:</span>
+<span class="text-text-heading font-medium">Stripe ($90 Paid) ≠ DB Booking Status (Unconfirmed)</span>
+</div>
+<div class="bg-surface-subtle border border-border-subtle p-2 rounded">
+<span class="text-text-muted text-label-sm font-label-sm block mb-0.5">Verdict Protocol:</span>
+<span class="text-state-breach font-medium">State Mismatch: Paid but Unallocated Court</span>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 6: Autonomous Guardrail & Actions (Branch B) -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center font-label-md text-label-md font-bold">06</div>
+<div class="w-0.5 h-24 bg-border-strong my-1"></div>
+</div>
+<div class="flex-1 flex flex-col gap-3">
+<div class="flex items-center justify-between text-label-sm font-label-sm text-text-muted">
+<span class="uppercase tracking-wider">Branch B: Autonomous Action &amp; Escalation</span>
+<span class="text-primary font-mono font-semibold">Targeted Safeguards</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<!-- Node 6a -->
+<div class="node-card bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-6a" onclick="selectNode('node-6a')">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-state-verified text-[16px]">lock_clock</span>
+<span class="font-label-md text-label-md font-bold text-text-heading">Provisional Court Lock</span>
+</div>
+<span class="text-label-sm font-label-sm text-text-muted font-mono">45ms</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted font-mono truncate">POST /v1/courts/lock_temporary</div>
+<div class="mt-2 text-body-sm font-body-sm text-state-verified font-medium">
+                      Court 3 provisionally held for 15m to prevent resale.
+                    </div>
+</div>
+<!-- Node 6b -->
+<div class="node-card bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-6b" onclick="selectNode('node-6b')">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">support_agent</span>
+<span class="font-label-md text-label-md font-bold text-text-heading">Concierge Escalation</span>
+</div>
+<span class="text-label-sm font-label-sm text-text-muted font-mono">80ms</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted font-mono truncate">Priority Ticket #ESC-884 Dispatch</div>
+<div class="mt-2 text-body-sm font-body-sm text-tertiary font-medium">
+                      Escalated to human floor manager with full trace logs.
+                    </div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 7: Structured Response Synthesizer -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center font-label-md text-label-md font-bold">07</div>
+</div>
+<div class="node-card flex-1 bg-surface-subtle hover:bg-surface-container-low border border-border-subtle p-space-sm rounded-lg cursor-pointer transition-all duration-200" id="card-node-7" onclick="selectNode('node-7')">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-state-verified text-[18px]">chat_bubble_outline</span>
+<span class="font-headline-md text-body-md text-text-heading font-semibold">Structured Response Synthesizer</span>
+<span class="px-1.5 py-0.2 rounded bg-secondary-container/60 text-on-secondary-container font-label-sm text-label-sm font-mono font-medium">Customer Delivery</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted font-mono">220ms</span>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-text-body">
+                  Dispatched empathetic reassurance: confirmed charge receipt, provisional Court 3 hold, and staff concierge resolution notice.
+                </p>
+</div>
+</div>
+<!-- SKIPPED / BYPASSED PIPELINE SECTION (Ghosted style demonstrating dynamic savings) -->
+<div class="mt-6 pt-4 border-t border-dashed border-border-strong flex flex-col gap-3" id="skipped-nodes-wrapper">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-text-muted text-[16px]">savings</span>
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider">Dynamic Pruning (3 Steps Bypassed)</span>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified font-mono font-bold">-1,550ms Compute Saved</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+<div class="p-2.5 rounded bg-surface-subtle/70 border border-dashed border-border-strong opacity-80">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted line-through font-mono">Multi-Agent Deliberation</span>
+<span class="text-state-verified font-mono font-semibold">-1,200ms</span>
+</div>
+<div class="mt-1 font-body-sm text-body-sm text-text-muted">Bypassed: Deterministic state verifier sufficient.</div>
+</div>
+<div class="p-2.5 rounded bg-surface-subtle/70 border border-dashed border-border-strong opacity-80">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted line-through font-mono">Full Policy PDF Vector RAG</span>
+<span class="text-state-verified font-mono font-semibold">-350ms</span>
+</div>
+<div class="mt-1 font-body-sm text-body-sm text-text-muted">Bypassed: No contractual ambiguity found.</div>
+</div>
+<div class="p-2.5 rounded bg-surface-subtle/70 border border-dashed border-border-strong opacity-80">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted line-through font-mono">Refund Webhook Trigger</span>
+<span class="text-tertiary font-mono font-semibold">Prevented</span>
+</div>
+<div class="mt-1 font-body-sm text-body-sm text-text-muted">Avoided premature chargeback via temporary slot lock.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Inline Visual Comparison: Static vs Dynamic Route Breakdown -->
+<div class="bg-surface-card border border-border-subtle rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider">Pipeline Efficiency Telemetry</span>
+<span class="font-label-sm text-label-sm text-primary font-mono font-semibold">NeuroRoute Dynamic DAG vs Fixed Pipeline</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-1">
+<!-- Fixed Pipeline Bar -->
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-text-body font-medium">Legacy Fixed Pipeline</span>
+<span class="text-text-muted font-mono">1,840 ms / 2,150 tokens</span>
+</div>
+<div class="w-full bg-surface-subtle border border-border-subtle rounded-full h-2">
+<div class="bg-border-strong h-2 rounded-full" style="width: 100%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted">Forces all inputs through full RAG, heavy consensus, and queue wait.</span>
+</div>
+<!-- NeuroRoute Dynamic Bar -->
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-state-verified font-semibold">NeuroRoute Dynamic DAG</span>
+<span class="text-state-verified font-mono font-bold">1,185 ms / 840 tokens (-54%)</span>
+</div>
+<div class="w-full bg-surface-subtle border border-border-subtle rounded-full h-2">
+<div class="bg-state-verified h-2 rounded-full" style="width: 64%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-state-verified">Dynamically parallelized API checks &amp; bypassed expensive RAG loops.</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Side Slide-out / Inspect Panel (Col 9-12) -->
+<div class="xl:col-span-4 bg-surface-card border border-border-subtle rounded-xl p-space-md shadow-sm flex flex-col gap-space-md sticky top-20">
+<!-- Inspector Header -->
+<div class="flex items-center justify-between pb-space-xs border-b border-border-subtle">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">manage_search</span>
+<span class="font-headline-md text-headline-md text-text-heading">Node Inspector</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-primary-fixed/60 text-on-primary-fixed-variant font-mono font-label-sm text-label-sm font-semibold" id="inspect-node-id">NODE_05</span>
+</div>
+<!-- Node Header Info -->
+<div class="flex flex-col gap-1">
+<h3 class="font-headline-md text-body-lg font-bold text-text-heading" id="inspect-title">
+            Fact &amp; State Verification Engine
+          </h3>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="px-2 py-0.5 rounded bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm font-semibold flex items-center gap-1" id="inspect-status-badge">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified"></span> Execution Succeeded
+            </span>
+<span class="font-label-sm text-label-sm text-text-muted font-mono" id="inspect-duration">110ms</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted font-mono mt-1" id="inspect-worker">
+            Worker: Deterministic Verifier v2.4 (Zero-Hallucination)
+          </span>
+</div>
+<!-- Confidence Gauge -->
+<div class="bg-surface-subtle border border-border-subtle p-space-sm rounded-lg flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-body font-semibold">Evidence Grounding Score</span>
+<span class="text-state-verified font-mono font-bold" id="inspect-confidence">99.8% Grounded</span>
+</div>
+<div class="w-full bg-surface-card border border-border-subtle rounded-full h-2">
+<div class="bg-state-verified h-2 rounded-full" id="inspect-confidence-bar" style="width: 99.8%;"></div>
+</div>
+<span class="font-label-sm text-label-sm text-text-muted">Verified against 2 primary system-of-record schemas.</span>
+</div>
+<!-- Inputs Received Section -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider">Inputs Ingested</span>
+<button class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1 font-medium" onclick="copyPayload()">
+<span class="material-symbols-outlined text-[13px]">content_copy</span> Copy
+            </button>
+</div>
+<pre class="p-2.5 rounded bg-surface-subtle text-text-heading font-label-sm text-label-sm overflow-x-auto border border-border-subtle font-mono max-h-36" id="inspect-input-payload">{
+  "stripe_charge": {
+    "id": "ch_3Mtz982x",
+    "amount": 9000,
+    "currency": "usd",
+    "status": "succeeded"
+  },
+  "db_booking": {
+    "booking_id": "BK-9921",
+    "state": "UNCONFIRMED",
+    "slot_id": "court_3_1800",
+    "timeout": true
+  }
+}</pre>
+</div>
+<!-- Logic & Output Section -->
+<div class="flex flex-col gap-2">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider">Verification Rule</span>
+<div class="font-label-md text-label-md bg-tertiary-fixed/40 border border-tertiary/20 p-2 rounded text-on-tertiary-fixed-variant font-mono" id="inspect-rule">
+              Rule V-881: Ledger-State Discrepancy Protocol
+            </div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-muted uppercase tracking-wider">Outputs Emitted</span>
+<div class="p-2.5 rounded bg-surface-subtle text-text-heading font-label-sm text-label-sm font-mono border border-border-subtle" id="inspect-output">
+<div class="text-state-breach font-semibold">• discrepancy_verified: TRUE</div>
+<div class="text-text-heading">• delta: "Charge captured, slot lock dropped"</div>
+<div class="text-state-verified font-semibold">• action_trigger: "LOCK_AND_ESCALATE"</div>
+</div>
+</div>
+</div>
+<!-- Deep Action Buttons -->
+<div class="flex flex-col gap-2 pt-2 border-t border-border-subtle">
+<a class="w-full py-2 bg-primary-fixed/60 hover:bg-primary-fixed text-on-primary-fixed-variant font-bold font-label-sm text-label-sm rounded flex items-center justify-center gap-2 transition-colors" href="#">
+<span>Open in Verification Center</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+<button class="w-full py-1.5 bg-surface-subtle hover:bg-surface-container border border-border-subtle text-text-body hover:text-text-heading font-label-sm text-label-sm rounded transition-colors flex items-center justify-center gap-1.5" onclick="copyPayload()">
+<span class="material-symbols-outlined text-[15px]">code</span>
+<span>Download Node Execution Bundle</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Telemetry Footbar -->
+<div class="bg-surface-card border border-border-subtle rounded-xl px-space-md py-space-sm shadow-sm flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-wrap items-center gap-space-lg text-label-sm font-label-sm">
+<div class="flex items-center gap-2">
+<span class="text-text-muted">Pipeline Composition:</span>
+<span class="text-text-heading font-semibold font-mono">7 Active Nodes</span>
+<span class="text-border-strong">/</span>
+<span class="text-tertiary font-semibold font-mono">3 Pruned Nodes</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-text-muted">Token Footprint:</span>
+<span class="text-primary font-semibold font-mono">840 Tokens</span>
+<span class="text-state-verified font-mono text-[10px] font-semibold">(-1,310 vs baseline)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-text-muted">Compute Energy Delta:</span>
+<span class="text-state-verified font-semibold font-mono">-54% vs Standard Agent</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-text-muted">Routing Determinism:</span>
+<span class="text-text-heading font-mono">Strict (Seed #0x992)</span>
+</div>
+</div>
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-text-muted">
+<span class="w-2 h-2 rounded-full bg-state-verified"></span>
+<span>Graph Engine Synced • Replay Snapshot Active</span>
+</div>
+</div>
+</div>
+<!-- Raw Trace Modal Overlay (Hidden by Default) -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-space-md" id="raw-trace-modal">
+<div class="bg-surface-card border border-border-subtle rounded-xl max-w-3xl w-full p-space-md flex flex-col gap-space-md shadow-2xl">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">terminal</span>
+<span class="font-headline-md text-headline-md text-text-heading">Raw Execution Trace JSON (#SES-4491)</span>
+</div>
+<button class="text-text-muted hover:text-text-heading" onclick="hideRawTraceModal()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<pre class="bg-surface-subtle border border-border-subtle p-3 rounded font-mono text-label-sm text-text-heading overflow-y-auto max-h-96">{
+  "trace_id": "tr_9921_ses4491_k8s",
+  "execution_timestamp": "2025-05-18T14:22:04.112Z",
+  "total_latency_ms": 1185,
+  "route_mode": "DYNAMIC_REACTIVE_DAG",
+  "intent": {
+    "primary": "payment_booking_discrepancy",
+    "confidence": 0.984
+  },
+  "nodes_executed": [
+    {"id": "node-1", "name": "Incoming Request", "latency_ms": 0.8},
+    {"id": "node-2", "name": "Classifier", "latency_ms": 12},
+    {"id": "node-3", "name": "Route Planner", "latency_ms": 18},
+    {"id": "node-4a", "name": "Stripe Ledger", "latency_ms": 240},
+    {"id": "node-4b", "name": "Booking DB", "latency_ms": 65},
+    {"id": "node-5", "name": "Fact Verifier", "latency_ms": 110, "state_mismatch": true},
+    {"id": "node-6a", "name": "Court Lock", "latency_ms": 45},
+    {"id": "node-6b", "name": "Concierge Ticket", "latency_ms": 80, "ticket": "ESC-884"},
+    {"id": "node-7", "name": "Response Synthesis", "latency_ms": 220}
+  ],
+  "nodes_skipped": [
+    {"name": "Multi-Agent Deliberation Loop", "est_latency_saved_ms": 1200},
+    {"name": "Full Policy PDF Vector RAG", "est_latency_saved_ms": 350},
+    {"name": "Refund Webhook Trigger", "reason": "PREVENTED_BY_TEMPORARY_COURT_HOLD"}
+  ]
+}</pre>
+<div class="flex justify-end gap-2">
+<button class="px-3 py-1.5 bg-surface-subtle border border-border-subtle text-text-body hover:text-text-heading rounded font-label-sm text-label-sm" onclick="hideRawTraceModal()">Close</button>
+<button class="px-3 py-1.5 bg-primary text-on-primary font-bold rounded font-label-sm text-label-sm" onclick="copyPayload()">Copy to Clipboard</button>
+</div>
+</div>
+</div>
+<!-- Interactive JavaScript for Node Selection, Replay, and Controls -->
+<script>
+    const nodeDetails = {
+      'node-1': {
+        id: 'NODE_01',
+        title: 'Incoming Request (Socket Ingest)',
+        status: 'Execution Succeeded',
+        statusColor: 'text-state-verified',
+        duration: '0.8ms',
+        worker: 'Event Gateway / NGINX Proxy Stream',
+        confidence: '100% Validated',
+        confidenceWidth: '100%',
+        rule: 'Rule I-01: TLS Schema Authentication & Client Signature',
+        inputs: '{\n  "source": "widget_socket_prod",\n  "customer_id": "usr_9441",\n  "text": "Payment deducted $90, booking #BK-9921 shows unconfirmed",\n  "client_ip": "172.56.21.90"\n}',
+        outputs: '• stream_state: CLEAN_INCOMING\n• session_assigned: #SES-4491\n• priority: HIGH'
+      },
+      'node-2': {
+        id: 'NODE_02',
+        title: 'Intent & Complexity Classifier',
+        status: 'Execution Succeeded',
+        statusColor: 'text-state-verified',
+        duration: '12ms',
+        worker: 'DistilBERT Multi-label Zero-Shot v4',
+        confidence: '98.4% Confidence',
+        confidenceWidth: '98.4%',
+        rule: 'Rule C-102: High-Urgency Financial Discrepancy Matrix',
+        inputs: '{\n  "raw_intent_tokens": 14,\n  "sentiment_urgency": 0.88,\n  "domain_tags": ["financial", "dispute", "booking_state"]\n}',
+        outputs: '• intent: "payment_booking_discrepancy"\n• risk_tier: 4\n• bypass_faq: TRUE'
+      },
+      'node-3': {
+        id: 'NODE_03',
+        title: 'Dynamic Route Planner',
+        status: 'Route Generated',
+        statusColor: 'text-tertiary',
+        duration: '18ms',
+        worker: 'NeuroRoute Dynamic Heuristic DAG Engine',
+        confidence: '99.1% Optimal Path',
+        confidenceWidth: '99.1%',
+        rule: 'Rule R-409: Double-Entry Dispute Escalation Topology',
+        inputs: '{\n  "candidate_routes_evaluated": 6,\n  "latency_budget_ms": 1500,\n  "required_guarantees": ["zero_double_charge", "seat_retention"]\n}',
+        outputs: '• selected_plan: [NODE_4A, NODE_4B -> NODE_5 -> NODE_6A, NODE_6B -> NODE_7]\n• pruned: 3 redundant paths'
+      },
+      'node-4a': {
+        id: 'NODE_04A',
+        title: 'Stripe Payment Ledger Query',
+        status: 'Ledger Confirmed',
+        statusColor: 'text-state-verified',
+        duration: '240ms',
+        worker: 'Payment Gateway Connector (Stripe API v2024)',
+        confidence: '100% Primary Truth',
+        confidenceWidth: '100%',
+        rule: 'Rule P-11: Idempotent Ledger Lookup',
+        inputs: '{\n  "api_endpoint": "GET /v1/charges/ch_3Mtz982x",\n  "idempotency_key": "chk_9921_query"\n}',
+        outputs: '• charge_status: "SUCCEEDED"\n• amount_captured: "$90.00 USD"\n• fee_deducted: "$2.91"'
+      },
+      'node-4b': {
+        id: 'NODE_04B',
+        title: 'Booking MySQL Cluster Query',
+        status: 'Unconfirmed State Found',
+        statusColor: 'text-state-breach',
+        duration: '65ms',
+        worker: 'Cluster Read Replica (East-US Region)',
+        confidence: '100% Primary Truth',
+        confidenceWidth: '100%',
+        rule: 'Rule D-20: Read Committed Booking Status',
+        inputs: '{\n  "sql": "SELECT status, court_id, expires_at FROM bookings WHERE id=\'BK-9921\'",\n  "params": ["BK-9921"]\n}',
+        outputs: '• status: "UNCONFIRMED"\n• reason: "HOLD_EXPIRED"\n• court_target: "Court 3"'
+      },
+      'node-5': {
+        id: 'NODE_05',
+        title: 'Fact & State Verification Engine',
+        status: 'Execution Succeeded (Discrepancy Found)',
+        statusColor: 'text-state-verified',
+        duration: '110ms',
+        worker: 'Deterministic Verifier v2.4 (Zero-Hallucination)',
+        confidence: '99.8% Grounded',
+        confidenceWidth: '99.8%',
+        rule: 'Rule V-881: Ledger-State Discrepancy Protocol',
+        inputs: '{\n  "stripe_charge": {\n    "id": "ch_3Mtz982x",\n    "amount": 9000,\n    "currency": "usd",\n    "status": "succeeded"\n  },\n  "db_booking": {\n    "booking_id": "BK-9921",\n    "state": "UNCONFIRMED",\n    "slot_id": "court_3_1800",\n    "timeout": true\n  }\n}',
+        outputs: '• discrepancy_verified: TRUE\n• delta: "Charge captured, slot lock dropped"\n• action_trigger: "LOCK_AND_ESCALATE"'
+      },
+      'node-6a': {
+        id: 'NODE_06A',
+        title: 'Autonomous Provisional Lock',
+        status: 'Action Dispatched',
+        statusColor: 'text-state-verified',
+        duration: '45ms',
+        worker: 'Facility Court Allocation Service',
+        confidence: '100% Guaranteed Lock',
+        confidenceWidth: '100%',
+        rule: 'Rule A-77: Dispute Mitigation Pre-Emptive Hold',
+        inputs: '{\n  "court_id": "court_3",\n  "duration_minutes": 15,\n  "hold_reason": "DISPUTED_CHARGE_RESERVATION"\n}',
+        outputs: '• lock_acquired: TRUE\n• lock_expiry: "15:00:00 UTC"\n• court_status: "RESERVED_DISPUTE"'
+      },
+      'node-6b': {
+        id: 'NODE_06B',
+        title: 'Concierge Escalation Dispatch',
+        status: 'Ticket Created',
+        statusColor: 'text-tertiary',
+        duration: '80ms',
+        worker: 'Zendesk / Internal Desk Dispatcher',
+        confidence: '100% Delivered',
+        confidenceWidth: '100%',
+        rule: 'Rule E-14: Level 4 High Risk Floor Intercept',
+        inputs: '{\n  "ticket_type": "URGENT_BOOKING_DISPUTE",\n  "booking_ref": "BK-9921",\n  "court_held": "Court 3",\n  "amount": "$90.00"\n}',
+        outputs: '• ticket_id: "ESC-884"\n• assigned_group: "Front Desk Shift Lead"\n• sla_target: "3 minutes"'
+      },
+      'node-7': {
+        id: 'NODE_07',
+        title: 'Structured Response Synthesizer',
+        status: 'Response Delivered',
+        statusColor: 'text-state-verified',
+        duration: '220ms',
+        worker: 'Claude 3.5 Sonnet (Constrained Template Guard)',
+        confidence: '99.5% Factual Consistency',
+        confidenceWidth: '99.5%',
+        rule: 'Rule S-90: Transparent Empathetic Disclosure',
+        inputs: '{\n  "ticket": "ESC-884",\n  "action": "COURT_3_HELD_15M",\n  "refund_status": "PENDING_CONCIERGE_REVIEW"\n}',
+        outputs: '• text: "We verified your $90 payment. Court 3 has been placed on a 15-minute provisional hold for you while Senior Agent ESC-884 finishes confirmation."\n• sentiment_eval: POSITIVE'
+      }
+    };
+
+    function selectNode(nodeKey) {
+      // Remove visual active ring from all cards
+      document.querySelectorAll('.node-card').forEach(el => {
+        el.classList.remove('bg-surface-card', 'border-2', 'border-primary', 'shadow-md');
+        el.classList.add('bg-surface-subtle', 'border', 'border-border-subtle');
+      });
+
+      // Highlight target card
+      const targetCard = document.getElementById('card-' + nodeKey);
+      if (targetCard) {
+        targetCard.classList.remove('bg-surface-subtle', 'border', 'border-border-subtle');
+        targetCard.classList.add('bg-surface-card', 'border-2', 'border-primary', 'shadow-md');
+      }
+
+      // Populate inspector
+      const data = nodeDetails[nodeKey];
+      if (!data) return;
+
+      document.getElementById('inspect-node-id').textContent = data.id;
+      document.getElementById('inspect-title').textContent = data.title;
+      document.getElementById('inspect-duration').textContent = data.duration;
+      document.getElementById('inspect-worker').textContent = 'Worker: ' + data.worker;
+      document.getElementById('inspect-confidence').textContent = data.confidence;
+      document.getElementById('inspect-confidence-bar').style.width = data.confidenceWidth;
+      document.getElementById('inspect-rule').textContent = data.rule;
+      document.getElementById('inspect-input-payload').textContent = data.inputs;
+      
+      const outContainer = document.getElementById('inspect-output');
+      outContainer.innerHTML = '';
+      data.outputs.split('\n').forEach(line => {
+        const d = document.createElement('div');
+        d.textContent = line;
+        if (line.includes('TRUE') || line.includes('HIGH') || line.includes('Court')) {
+          d.className = 'text-state-verified font-semibold';
+        } else if (line.includes('UNCONFIRMED') || line.includes('discrepancy')) {
+          d.className = 'text-state-breach font-semibold';
+        } else {
+          d.className = 'text-text-heading';
+        }
+        outContainer.appendChild(d);
+      });
+    }
+
+    let skippedVisible = true;
+    function toggleSkipped() {
+      skippedVisible = !skippedVisible;
+      const wrap = document.getElementById('skipped-nodes-wrapper');
+      const label = document.getElementById('skipped-label');
+      if (skippedVisible) {
+        wrap.classList.remove('hidden');
+        label.textContent = 'Skipped Steps: Visible (3)';
+      } else {
+        wrap.classList.add('hidden');
+        label.textContent = 'Skipped Steps: Hidden (3)';
+      }
+    }
+
+    function replayFlow() {
+      const keys = ['node-1', 'node-2', 'node-3', 'node-4a', 'node-5', 'node-6a', 'node-7'];
+      let idx = 0;
+      const btn = document.getElementById('btn-replay');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>Replaying...</span>';
+      
+      const timer = setInterval(() => {
+        if (idx < keys.length) {
+          selectNode(keys[idx]);
+          idx++;
+        } else {
+          clearInterval(timer);
+          btn.innerHTML = originalText;
+        }
+      }, 400);
+    }
+
+    function fitViewport() {
+      const canvas = document.querySelector('.overflow-x-auto');
+      if (canvas) {
+        canvas.scrollTo({ left: 0, behavior: 'smooth' });
+      }
+    }
+
+    function showRawTraceModal() {
+      document.getElementById('raw-trace-modal').classList.remove('hidden');
+    }
+
+    function hideRawTraceModal() {
+      document.getElementById('raw-trace-modal').classList.add('hidden');
+    }
+
+    function copyPayload() {
+      const payload = document.getElementById('inspect-input-payload').textContent;
+      navigator.clipboard.writeText(payload);
+      alert('Node payload copied to clipboard');
+    }
+
+    function exportGraphData() {
+      alert('Export triggered: neuro_route_turn_2_execution_graph.json');
+    }
+
+    // Set Node 5 as selected on initial render
+    selectNode('node-5');
+  </script>
+</div></main></div></body></html>

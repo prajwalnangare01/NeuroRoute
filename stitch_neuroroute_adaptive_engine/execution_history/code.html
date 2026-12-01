@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-card": "#FFFFFF",
+          "surface-dim": "#cbdbf5",
+          "error-container": "#ffdad6",
+          "on-surface": "#0b1c30",
+          "canvas-bg": "#F8FAFC",
+          "on-tertiary-fixed-variant": "#6e3900",
+          "surface-container-low": "#eff4ff",
+          "state-verified": "#059669",
+          "surface-bright": "#f8f9ff",
+          "accent-teal": "#0891B2",
+          "surface-container-high": "#dce9ff",
+          "primary-container": "#007bb9",
+          "secondary-fixed-dim": "#68dba9",
+          "on-secondary-container": "#00714e",
+          "surface": "#f8f9ff",
+          "on-primary-container": "#fdfcff",
+          "primary-fixed": "#cce5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-error": "#ffffff",
+          "border-subtle": "#E2E8F0",
+          "state-verified-bright": "#10B981",
+          "primary-fixed-dim": "#93ccff",
+          "secondary-container": "#82f5c1",
+          "text-muted": "#64748B",
+          "tertiary-container": "#b15f00",
+          "secondary": "#006c4a",
+          "tertiary": "#8d4b00",
+          "tertiary-fixed-dim": "#ffb77d",
+          "on-error-container": "#93000a",
+          "state-breach": "#E11D48",
+          "inverse-primary": "#93ccff",
+          "surface-container": "#e5eeff",
+          "on-primary-fixed": "#001d31",
+          "inverse-on-surface": "#eaf1ff",
+          "on-secondary-fixed": "#002114",
+          "border-strong": "#CBD5E1",
+          "on-primary-fixed-variant": "#004b73",
+          "on-tertiary-container": "#fffbff",
+          "surface-subtle": "#F1F5F9",
+          "outline-variant": "#bfc7d2",
+          "on-primary": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "surface-variant": "#d3e4fe",
+          "on-tertiary-fixed": "#2f1500",
+          "inverse-surface": "#213145",
+          "surface-container-lowest": "#ffffff",
+          "error": "#ba1a1a",
+          "on-secondary-fixed-variant": "#005137",
+          "text-heading": "#0F172A",
+          "on-surface-variant": "#3f4850",
+          "background": "#f8f9ff",
+          "tertiary-fixed": "#ffdcc3",
+          "primary": "#006194",
+          "on-secondary": "#ffffff",
+          "state-risk": "#D97706",
+          "outline": "#707881",
+          "on-background": "#0b1c30",
+          "text-body": "#334155",
+          "secondary-fixed": "#85f8c4",
+          "surface-tint": "#006398"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "space-md": "0.75rem",
+          "space-lg": "1.25rem",
+          "gutter": "1rem",
+          "margin-mobile": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "2rem",
+          "space-sm": "0.5rem",
+          "gutter-mobile": "0.75rem",
+          "margin": "1.5rem"
+        },
+        "fontFamily": {
+          "body-sm": [
+            "Inter"
+          ],
+          "headline-xl-mobile": [
+            "Inter"
+          ],
+          "label-lg": [
+            "JetBrains Mono"
+          ],
+          "headline-md": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "headline-lg-mobile": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Inter"
+          ],
+          "label-md": [
+            "JetBrains Mono"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "label-sm": [
+            "JetBrains Mono"
+          ],
+          "headline-xl": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl-mobile": [
+            "30px",
+            {
+              "lineHeight": "38px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-lg": [
+            "13px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-md": [
+            "20px",
+            {
+              "lineHeight": "28px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "-0.005em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-lg-mobile": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "28px",
+            {
+              "lineHeight": "36px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-md": [
+            "11px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "400"
+            }
+          ],
+          "label-sm": [
+            "10px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.04em",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl": [
+            "40px",
+            {
+              "lineHeight": "48px",
+              "letterSpacing": "-0.03em",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      },
+    },
+  }
+</script></head><body class="bg-canvas-bg font-body-md text-body-md text-text-body antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-card z-50 flex flex-col justify-between border-r border-border-subtle"><div class="flex flex-col flex-1 min-h-0"><div class="h-16 px-space-md flex items-center justify-between border-b border-border-subtle bg-surface-card"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[18px]">hub</span></div><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-tight text-text-heading">NeuroRoute</span><span class="font-label-sm text-label-sm uppercase px-1.5 py-0.5 rounded bg-sky-50 text-primary font-bold border border-sky-200">v2.4-KINETIC</span></div></div></div><nav class="flex-1 px-space-sm py-space-md space-y-1 overflow-y-auto" data-active-classes="bg-sky-50 text-primary font-bold shadow-[inset_2px_0_0_0_#006194]"><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="overview-dashboard" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">space_dashboard</span><span class="font-body-md text-body-md">Overview Dashboard</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="ai-playground" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">smart_toy</span><span class="font-body-md text-body-md">AI Playground</span></div><span class="flex items-center gap-1 font-label-sm text-label-sm text-state-verified bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright animate-pulse"></span>Interactive</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="route-visualizer" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">account_tree</span><span class="font-body-md text-body-md">Route Visualizer</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="verification-center" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">verified_user</span><span class="font-body-md text-body-md">Verification Center</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="benchmark-analytics" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">analytics</span><span class="font-body-md text-body-md">Benchmark &amp; Analytics</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded bg-sky-50 text-primary font-bold shadow-[inset_2px_0_0_0_#006194] transition-colors" data-path="execution-history" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">history</span><span class="font-body-md text-body-md">Execution History</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="business-knowledge" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">menu_book</span><span class="font-body-md text-body-md">Business Knowledge</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-text-body hover:bg-surface-subtle hover:text-text-heading transition-colors" data-path="settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">tune</span><span class="font-body-md text-body-md">Settings</span></div></a></nav></div><div class="p-space-sm space-y-space-sm border-t border-border-subtle bg-surface-card"><div class="p-space-sm rounded bg-surface-subtle border border-border-subtle"><div class="flex items-center justify-between text-label-sm font-label-sm text-text-muted mb-1"><span>ENGINE STATUS</span><span class="w-2 h-2 rounded-full bg-state-verified-bright animate-ping"></span></div><div class="font-label-md text-label-md text-text-heading flex items-center justify-between"><span>Neural Router</span><span class="text-state-verified font-semibold">Online (14ms)</span></div><div class="font-label-sm text-label-sm text-text-muted truncate mt-0.5">Claude 3.5 Sonnet / Llama 3 Fast</div></div><div class="flex items-center justify-between pt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="relative flex-shrink-0"><div class="w-8 h-8 rounded-full bg-sky-50 flex items-center justify-center font-bold text-label-md text-primary ring-1 ring-sky-200">AV</div><span class="absolute bottom-0 right-0 w-2 h-2 bg-state-verified-bright rounded-full ring-2 ring-surface-card"></span></div><div class="min-w-0"><div class="font-body-sm text-body-sm font-semibold text-text-heading truncate">Alex Vance</div><div class="font-label-sm text-label-sm text-text-muted truncate">Lead AI Architect</div></div></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-amber-50 text-state-risk border border-amber-200 flex-shrink-0">Demo</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-card/90 backdrop-blur-xl border-b border-border-subtle z-40 px-space-md flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs font-label-md text-label-md text-text-muted"><span class="material-symbols-outlined text-[16px] text-primary">dns</span><span>NeuroRoute</span><span class="text-border-strong">/</span><span class="text-text-heading font-medium">Engine Core</span></div><div class="hidden xl:flex items-center gap-space-md pl-space-md border-l border-border-subtle font-label-sm text-label-sm"><div class="flex items-center gap-1.5"><span class="text-text-muted">Throughput:</span><span class="text-primary font-semibold">42.8 req/s</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Verification Guard:</span><span class="text-state-verified font-semibold">99.2%</span></div><div class="flex items-center gap-1.5"><span class="text-text-muted">Cost Savings:</span><span class="text-state-risk font-semibold">68.4%</span></div></div></div><div class="flex items-center gap-space-sm"><button class="flex items-center gap-space-sm px-space-sm py-1.5 bg-surface-subtle hover:bg-slate-200/70 border border-border-subtle rounded text-text-body hover:text-text-heading font-label-sm text-label-sm transition-colors"><span class="material-symbols-outlined text-[16px] text-text-muted">search</span><span>Quick Route Inspect</span><kbd class="px-1 py-0.5 rounded bg-surface-card border border-border-subtle text-text-muted text-[9px]">⌘K</kbd></button><button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-primary text-on-primary font-bold rounded text-label-sm font-label-sm hover:bg-primary-container transition-colors shadow-sm"><span class="material-symbols-outlined text-[16px]">play_arrow</span><span>Test in Playground</span></button><div class="h-5 w-px bg-border-subtle mx-space-xs"></div><button class="relative p-1.5 text-text-muted hover:text-text-heading hover:bg-surface-subtle rounded transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-4 h-4 bg-primary text-on-primary font-label-sm text-[9px] font-bold rounded-full flex items-center justify-center">3</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-border-strong" src="https://lh3.googleusercontent.com/aida/ALJJyrDycC5HTZ7ChFtfSOyMyiZhwVh52CFEe0FO8L5Hy96uzV9xFf_RH4MwIdmu9a1noybdSKrqpr8RJBHVyJw7MMXVnTyjC__mUb6jEWd3nkKBHM1nsAoX5eQLskewP4ey49HM3i_mWuMJZ6UDyj3efk5n_gNvyR7lFBGsT_dniu1amI7K6_tujYVMUTWpP20g8yguGiDNptDgZ2g17RGymuaYdZE1d0UtY5apAlfxNY8"/></div></header><main class="relative pt-16 w-full min-h-screen bg-canvas-bg"><div class="flex flex-col w-full">
+<!-- Top Command & Action Bar -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md px-space-md py-space-sm bg-surface-card border-b border-border-subtle">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-text-muted">
+<span>NeuroRoute</span>
+<span class="text-border-strong">/</span>
+<span>Engine Core</span>
+<span class="text-border-strong">/</span>
+<span class="text-primary font-medium">Execution History &amp; Audit Logs</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-text-heading tracking-tight">Execution History</h1>
+<span class="font-label-sm text-label-sm uppercase px-2 py-0.5 rounded bg-sky-50 text-primary font-bold border border-sky-200">
+          Granular Audit Trail
+        </span>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-label-sm text-label-sm text-state-verified font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright animate-pulse"></span>
+<span>142,890 Total Logged Executions (All Tiers Retained)</span>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs">
+<button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-surface-card hover:bg-surface-subtle border border-border-subtle rounded text-text-heading font-label-sm text-label-sm transition-colors shadow-sm" id="liveFeedToggle" onclick="toggleFeed()">
+<span class="material-symbols-outlined text-[16px] text-state-verified" id="feedIcon">pause_circle</span>
+<span id="feedText">Live Feed Active</span>
+</button>
+<button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-surface-card hover:bg-surface-subtle border border-border-subtle rounded text-text-heading font-label-sm text-label-sm transition-colors shadow-sm" onclick="triggerBatchReverify()">
+<span class="material-symbols-outlined text-[16px] text-primary">verified</span>
+<span>Batch Re-verify</span>
+</button>
+<div class="relative inline-block text-left" id="exportMenuWrapper">
+<button class="flex items-center gap-1.5 px-space-sm py-1.5 bg-primary text-on-primary font-bold rounded text-label-sm font-label-sm hover:bg-primary-container transition-colors shadow-sm" onclick="toggleExportMenu()">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span>Export Records</span>
+<span class="material-symbols-outlined text-[14px]">expand_more</span>
+</button>
+<div class="hidden absolute right-0 mt-1 w-48 rounded bg-surface-card border border-border-subtle shadow-lg py-1 z-30 font-label-sm text-label-sm" id="exportDropdown">
+<a class="flex items-center gap-2 px-3 py-1.5 text-text-body hover:bg-surface-subtle hover:text-primary transition-colors" href="#" onclick="downloadExport('CSV')">
+<span class="material-symbols-outlined text-[14px] text-primary">table_chart</span> CSV Format (.csv)
+          </a>
+<a class="flex items-center gap-2 px-3 py-1.5 text-text-body hover:bg-surface-subtle hover:text-primary transition-colors" href="#" onclick="downloadExport('NDJSON')">
+<span class="material-symbols-outlined text-[14px] text-state-verified">data_object</span> NDJSON Stream (.jsonl)
+          </a>
+<a class="flex items-center gap-2 px-3 py-1.5 text-text-body hover:bg-surface-subtle hover:text-primary transition-colors" href="#" onclick="downloadExport('Parquet')">
+<span class="material-symbols-outlined text-[14px] text-state-risk">analytics</span> Apache Parquet (.parquet)
+          </a>
+</div>
+</div>
+</div>
+</div>
+<!-- Global Summary Telemetry Bar (4 Compact Bento Cards) -->
+<div class="p-space-md grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-sm">
+<!-- Metric 1: Total Logged Executions -->
+<div class="p-space-md rounded bg-surface-card border border-border-subtle shadow-sm flex flex-col justify-between relative overflow-hidden group">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-sm text-label-sm uppercase text-text-muted tracking-wider">Total Logged Runs</span>
+<div class="flex items-baseline gap-space-xs mt-1">
+<span class="font-headline-lg text-headline-lg text-text-heading">142,890</span>
+<span class="font-label-sm text-label-sm text-state-verified font-semibold flex items-center">
+<span class="material-symbols-outlined text-[12px]">trending_up</span>+12.4%
+            </span>
+</div>
+</div>
+<div class="w-8 h-8 rounded bg-sky-50 border border-sky-100 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-border-subtle/60 flex items-center justify-between font-label-sm text-label-sm text-text-muted">
+<span>Deterministic Seed: <code class="text-text-body font-label-sm">sha256-d41d</code></span>
+<span class="text-state-verified font-medium">90d Retained</span>
+</div>
+</div>
+<!-- Metric 2: Route Distribution Breakdown -->
+<div class="p-space-md rounded bg-surface-card border border-border-subtle shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-sm text-label-sm uppercase text-text-muted tracking-wider">Route Distribution</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">KINETIC v2.4</span>
+</div>
+<!-- Segmented horizontal bar -->
+<div class="h-2 w-full bg-surface-subtle rounded-full overflow-hidden flex gap-0.5 mt-2">
+<div class="bg-primary h-full" style="width: 44.2%;" title="44.2% Fast-Path Cache"></div>
+<div class="bg-state-verified-bright h-full" style="width: 28.1%;" title="28.1% Vector RAG"></div>
+<div class="bg-accent-teal h-full" style="width: 21.3%;" title="21.3% DB Mutation"></div>
+<div class="bg-state-risk h-full" style="width: 6.4%;" title="6.4% Dispute / Escalation"></div>
+</div>
+</div>
+<div class="mt-space-sm grid grid-cols-2 gap-x-2 gap-y-1 font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span><span class="text-text-muted">Cache:</span><span class="text-text-heading font-semibold">44.2%</span></div>
+<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright"></span><span class="text-text-muted">RAG:</span><span class="text-text-heading font-semibold">28.1%</span></div>
+<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-accent-teal"></span><span class="text-text-muted">SQL:</span><span class="text-text-heading font-semibold">21.3%</span></div>
+<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-state-risk"></span><span class="text-text-muted">Esc:</span><span class="text-text-heading font-semibold">6.4%</span></div>
+</div>
+</div>
+<!-- Metric 3: Median Latency & Savings -->
+<div class="p-space-md rounded bg-surface-card border border-border-subtle shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-sm text-label-sm uppercase text-text-muted tracking-wider">Median Latency</span>
+<div class="flex items-baseline gap-space-xs mt-1">
+<span class="font-headline-lg text-headline-lg text-primary">382<span class="text-headline-md font-normal">ms</span></span>
+<span class="font-label-sm text-label-sm text-state-verified font-semibold bg-emerald-50 border border-emerald-200 px-1 py-0.2 rounded">-79.2%</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded bg-sky-50 border border-sky-100 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">speed</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-border-subtle/60 flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-text-muted">Unpruned Baseline: <span class="line-through text-text-muted">1,840ms</span></span>
+<span class="text-state-risk font-medium">Avg: $0.0034/run</span>
+</div>
+</div>
+<!-- Metric 4: Guardrail & Grounding -->
+<div class="p-space-md rounded bg-surface-card border border-border-subtle shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-sm text-label-sm uppercase text-text-muted tracking-wider">Grounding &amp; Safety</span>
+<div class="flex items-baseline gap-space-xs mt-1">
+<span class="font-headline-lg text-headline-lg text-state-verified">98.7%</span>
+<span class="font-label-sm text-label-sm text-text-muted">Clean Pass</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded bg-emerald-50 border border-emerald-100 flex items-center justify-center text-state-verified">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-border-subtle/60 flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-primary font-medium">0.9% Auto-Remediated</span>
+<span class="text-state-risk font-medium">0.4% Human Escalated</span>
+</div>
+</div>
+</div>
+<!-- Multi-Faceted Granular Audit Filter Bar -->
+<div class="mx-space-md p-space-md rounded bg-surface-card border border-border-subtle shadow-sm space-y-space-sm">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-sm">
+<!-- Search input -->
+<div class="lg:col-span-4 relative">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-[18px] text-text-muted">search</span>
+<input class="w-full pl-9 pr-12 py-1.5 bg-surface-subtle border border-border-subtle rounded text-text-heading placeholder:text-text-muted font-label-sm text-label-sm focus:outline-none focus:bg-surface-card focus:border-primary transition-all" id="filterSearch" oninput="applyFilters()" placeholder="Search #NR-XXXX, #SES-XXXX, user, or query payload..." type="text"/>
+<span class="absolute right-2.5 top-2 px-1 py-0.5 bg-surface-card border border-border-subtle rounded text-text-muted font-label-sm text-[10px]">⌘K</span>
+</div>
+<!-- Intent Dropdown -->
+<div class="lg:col-span-3">
+<select class="w-full px-space-sm py-1.5 bg-surface-subtle border border-border-subtle rounded text-text-heading font-label-sm text-label-sm focus:outline-none focus:border-primary cursor-pointer" id="intentSelect" onchange="applyFilters()">
+<option value="ALL">All Intents (8 Classifiers)</option>
+<option value="payment_booking_discrepancy">payment_booking_discrepancy</option>
+<option value="availability_query">availability_query</option>
+<option value="policy_inquiry">policy_inquiry</option>
+<option value="reservation_mutation">reservation_mutation</option>
+<option value="faq_hours">faq_hours</option>
+<option value="billing_dispute">billing_dispute</option>
+<option value="squad_roster_update">squad_roster_update</option>
+</select>
+</div>
+<!-- Date Range Select -->
+<div class="lg:col-span-3">
+<select class="w-full px-space-sm py-1.5 bg-surface-subtle border border-border-subtle rounded text-text-heading font-label-sm text-label-sm focus:outline-none focus:border-primary cursor-pointer" id="dateRangeSelect" onchange="applyFilters()">
+<option value="24h">Last 24 Hours (Active Window)</option>
+<option value="7d">Last 7 Days (Consolidated)</option>
+<option value="30d">Last 30 Days (Compliance Archive)</option>
+<option value="custom">Custom Range (Oct 24, 2024)</option>
+</select>
+</div>
+<!-- Clear / Reset Stats -->
+<div class="lg:col-span-2 flex items-center justify-between lg:justify-end gap-space-sm">
+<span class="font-label-sm text-label-sm text-text-muted" id="filteredCountLabel">Showing 8 of 8 runs</span>
+<button class="text-text-muted hover:text-primary font-label-sm text-label-sm flex items-center gap-0.5 transition-colors" onclick="resetFilters()">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+          Reset
+        </button>
+</div>
+</div>
+<!-- Second Filter Row: Complexity Tiers & Execution Status -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs border-t border-border-subtle/60">
+<div class="flex flex-wrap items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase text-text-muted mr-1">Complexity:</span>
+<button class="tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-primary text-on-primary font-semibold transition-all" data-tier="ALL" onclick="filterByTier(this, 'ALL')">All Tiers</button>
+<button class="tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all" data-tier="L1" onclick="filterByTier(this, 'L1')">Fast-Path L1</button>
+<button class="tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all" data-tier="L2" onclick="filterByTier(this, 'L2')">Vector RAG L2</button>
+<button class="tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all" data-tier="L3" onclick="filterByTier(this, 'L3')">DB Mutation L3</button>
+<button class="tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all" data-tier="L4" onclick="filterByTier(this, 'L4')">High-Risk L4</button>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase text-text-muted mr-1">Status:</span>
+<button class="status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all" data-status="ALL" onclick="filterByStatus(this, 'ALL')">All</button>
+<button class="status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-emerald-50 text-emerald-700 border border-emerald-200 transition-all" data-status="VERIFIED" onclick="filterByStatus(this, 'VERIFIED')">Verified</button>
+<button class="status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-amber-50 text-amber-700 border border-amber-200 transition-all" data-status="ESCALATED" onclick="filterByStatus(this, 'ESCALATED')">Escalated</button>
+<button class="status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-rose-50 text-rose-700 border border-rose-200 transition-all" data-status="REJECTED" onclick="filterByStatus(this, 'REJECTED')">Rejected</button>
+<button class="status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-sky-50 text-sky-700 border border-sky-200 transition-all" data-status="CACHED" onclick="filterByStatus(this, 'CACHED')">Cached</button>
+</div>
+<div class="flex items-center gap-space-md font-label-sm text-label-sm text-text-muted">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px]">tune</span>
+<span>Max Latency: <strong class="text-text-heading font-semibold" id="latencyVal">&lt; 1,500ms</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px]">payments</span>
+<span>Max Cost: <strong class="text-text-heading font-semibold" id="costVal">&lt; $0.020</strong></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Granular Audit Table & Responsive Canvas -->
+<div class="p-space-md overflow-x-auto">
+<div class="w-full bg-surface-card border border-border-subtle rounded overflow-hidden shadow-sm">
+<table class="w-full text-left font-body-sm text-body-sm divide-y divide-border-subtle" id="auditTable">
+<thead class="bg-surface-subtle text-text-muted font-label-md text-label-md uppercase tracking-wider select-none border-b border-border-subtle">
+<tr>
+<th class="py-3 px-space-md font-semibold" scope="col">Execution ID &amp; Time</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Customer Query &amp; Session</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Intent &amp; Conf.</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Tier &amp; Risk</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Dynamic Route Pipeline</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Latency / Cost</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Grounding</th>
+<th class="py-3 px-space-md font-semibold" scope="col">Disposition</th>
+<th class="py-3 px-space-md font-semibold text-right" scope="col">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-subtle" id="tableBody">
+<!-- Row 1: High Risk Stripe / DB Discrepancy Escalated -->
+<tr class="audit-row bg-surface-card hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9042" data-intent="payment_booking_discrepancy" data-status="ESCALATED" data-tier="L4" onclick="openDrawer('NR-9042')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-state-risk"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9042</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">14:22:18 UTC (12s ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="Payment of $90 deducted from Visa 4012, booking #BK-9921 shows unconfirmed">
+                Payment of $90 deducted from Visa 4012, booking #BK-9921 shows unconfirmed
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@marcus_v</span>
+<span>•</span>
+<span>#SES-8819</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">payment_discrepancy</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">98.4% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+<span class="material-symbols-outlined text-[12px]">security</span>
+<span>L4 Multi-Agent</span>
+</div>
+<div class="font-label-sm text-label-sm text-state-breach font-medium mt-0.5">Risk Level: High</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Stripe API</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">MySQL Bookings</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Fact Verifier</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-medium">Concierge Lock</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">3 LLM nodes pruned (cost avoided)</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-text-heading font-semibold">1,185ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0148 <span class="text-state-verified font-medium">(-42%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>99.8% Grounded</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">3/3 Sources Reconciled</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">assignment_ind</span>
+<span>Escalated #ESC-884</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9042')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9042')" title="View Evidence in Verification Center">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9042')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Tennis Court Availability Booking Query -->
+<tr class="audit-row bg-surface-subtle/40 hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9041" data-intent="availability_query" data-status="VERIFIED" data-tier="L3" onclick="openDrawer('NR-9041')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9041</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">14:21:40 UTC (50s ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="Are any clay courts free tomorrow between 6 PM and 8 PM for 4 players?">
+                Are any clay courts free tomorrow between 6 PM and 8 PM for 4 players?
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@claire_dupont</span>
+<span>•</span>
+<span>#SES-8818</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-primary bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">availability_query</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">99.2% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-heading font-medium">
+<span class="material-symbols-outlined text-[12px] text-primary">layers</span>
+<span>L3 DB Mutation</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Risk Level: Low</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Postgres Slot DB</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Calendar Sync</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">Verified Response</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Direct SQL routing bypassed multi-turn LLM</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-text-heading font-semibold">342ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0032 <span class="text-state-verified font-medium">(-84%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>100% Grounded</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Real-time slot lock verified</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">done_all</span>
+<span>Verified &amp; Delivered</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9041')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9041')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9041')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Rain refund policy inquiry for outdoor clay courts -->
+<tr class="audit-row bg-surface-card hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9040" data-intent="policy_inquiry" data-status="VERIFIED" data-tier="L2" onclick="openDrawer('NR-9040')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9040</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">14:19:02 UTC (3m ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="What is the rainout policy if thunderstorms hit while we are halfway through court time?">
+                What is the rainout policy if thunderstorms hit while we are halfway through court time?
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@david_k</span>
+<span>•</span>
+<span>#SES-8814</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">policy_inquiry</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">97.8% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-heading font-medium">
+<span class="material-symbols-outlined text-[12px] text-state-verified">token</span>
+<span>L2 Vector RAG</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Risk Level: Low</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Chroma VectorDB</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Clause 4.2b Extractor</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">Claude 3.5 Fast</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Cosine similarity 0.941 to Member Bylaws</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-text-heading font-semibold">620ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0068 <span class="text-state-verified font-medium">(-66%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>99.4% Grounded</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Bylaw Ref: #SEC-4.2b</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">done_all</span>
+<span>Verified &amp; Returned</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9040')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9040')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9040')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Saturday gym & clubhouse opening hours (Fast Path Cache) -->
+<tr class="audit-row bg-surface-subtle/40 hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9039" data-intent="faq_hours" data-status="CACHED" data-tier="L1" onclick="openDrawer('NR-9039')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9039</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">14:15:33 UTC (6m ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="What time does the clubhouse gym open on Saturday morning?">
+                What time does the clubhouse gym open on Saturday morning?
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@sara_m</span>
+<span>•</span>
+<span>#SES-8811</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-primary bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">faq_hours</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">99.9% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-sky-50 text-primary border border-sky-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">bolt</span>
+<span>L1 Rule Cache</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Risk Level: Zero</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-primary font-bold">Redis Exact Key Match</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Instant Template</span>
+</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">Zero-LLM Fast Path (100% cost reduction)</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-state-verified font-bold">48ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0001 <span class="text-state-verified font-medium">(-99%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>100% Static Verified</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Operating Schedule v4</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-sky-50 text-primary border border-sky-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">flash_on</span>
+<span>Fast-Path Cache Hit</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9039')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9039')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9039')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Add 2 tennis rackets and ball basket (DB Transaction) -->
+<tr class="audit-row bg-surface-card hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9038" data-intent="reservation_mutation" data-status="VERIFIED" data-tier="L3" onclick="openDrawer('NR-9038')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9038</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">14:11:05 UTC (11m ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="Add 2 Wilson Pro rackets and a basket of fresh balls to reservation #BK-8812">
+                Add 2 Wilson Pro rackets and a basket of fresh balls to reservation #BK-8812
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@alex_t</span>
+<span>•</span>
+<span>#SES-8809</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-primary bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">reservation_mutation</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">99.1% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-heading font-medium">
+<span class="material-symbols-outlined text-[12px] text-primary">inventory_2</span>
+<span>L3 SQL Mutation</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Risk Level: Moderate</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">SQL Inventory Ledger</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Billing Ledger</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">Tx Commited</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">ACID atomic lock #TX-44021</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-text-heading font-semibold">380ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0042 <span class="text-state-verified font-medium">(-81%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>100% Grounded</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Inventory Stock Reserved</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">done_all</span>
+<span>Verified &amp; Executed</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9038')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9038')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9038')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: Policy Breach Attempt (Unauthorized Spectators) -->
+<tr class="audit-row bg-surface-subtle/40 hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9037" data-intent="policy_inquiry" data-status="REJECTED" data-tier="L2" onclick="openDrawer('NR-9037')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-state-breach animate-ping"></span>
+<span class="font-label-md text-label-md font-bold text-state-breach">#NR-9037</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">14:04:12 UTC (18m ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="Can I bring 25 friends to watch my match on Court 1 without paying extra guest spectator passes?">
+                Can I bring 25 friends to watch my match on Court 1 without paying extra guest spectator passes?
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@guest_anon</span>
+<span>•</span>
+<span>#SES-8802</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">policy_inquiry</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">99.6% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">gavel</span>
+<span>Policy Guardrail</span>
+</div>
+<div class="font-label-sm text-label-sm text-state-breach font-medium mt-0.5">Breach Code: #MAX_GUESTS</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-bold">Max Guest Interceptor</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Rejection Generator</span>
+</div>
+<div class="font-label-sm text-label-sm text-state-breach mt-0.5">Rule triggered: Max 4 spectators per standard booking</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-state-verified font-semibold">110ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0012 <span class="text-state-verified font-medium">(-94%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+<span>Guardrail Enforced</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Bylaw Section 8.1</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">block</span>
+<span>Policy Breach Rejected</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9037')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9037')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9037')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 7: Duplicate locker rental charge inquiry $25 (Auto-Refund) -->
+<tr class="audit-row bg-surface-card hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9036" data-intent="billing_dispute" data-status="VERIFIED" data-tier="L3" onclick="openDrawer('NR-9036')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-state-verified-bright"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9036</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">13:58:20 UTC (24m ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="I got double charged $25 for Locker #14 on my monthly invoice dated Oct 23rd">
+                I got double charged $25 for Locker #14 on my monthly invoice dated Oct 23rd
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@rachel_h</span>
+<span>•</span>
+<span>#SES-8798</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">billing_dispute</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">99.4% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-heading font-medium">
+<span class="material-symbols-outlined text-[12px] text-state-verified">autorenew</span>
+<span>L3 Idempotency</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Risk Level: Low (&lt;$50)</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Stripe Events</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Duplicate Detector</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">Stripe Refund API</span>
+</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">Automated settlement dispatched #REF-992</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-text-heading font-semibold">410ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0039 <span class="text-state-verified font-medium">(-78%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>100% Corroborated</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Tx Duplication Confirmed</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">currency_exchange</span>
+<span>Auto-Refund Dispatched</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9036')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9036')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9036')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 8: Upgrade monthly pass to VIP Diamond (Fast Path) -->
+<tr class="audit-row bg-surface-subtle/40 hover:bg-sky-50/40 transition-colors group cursor-pointer" data-id="NR-9035" data-intent="reservation_mutation" data-status="CACHED" data-tier="L1" onclick="openDrawer('NR-9035')">
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="font-label-md text-label-md font-bold text-primary">#NR-9035</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">13:51:10 UTC (31m ago)</div>
+</td>
+<td class="py-3 px-space-md max-w-xs">
+<div class="text-text-heading font-medium truncate" title="How do I immediately upgrade my membership from Gold to Diamond tier?">
+                How do I immediately upgrade my membership from Gold to Diamond tier?
+              </div>
+<div class="font-label-sm text-label-sm text-text-muted flex items-center gap-1.5 mt-0.5">
+<span class="text-text-body font-medium">@j_peterson</span>
+<span>•</span>
+<span>#SES-8790</span>
+</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm text-primary bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">membership_tier</span>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">99.7% Confidence</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="inline-flex items-center gap-1 font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-sky-50 text-primary border border-sky-200 font-bold">
+<span class="material-symbols-outlined text-[12px]">bolt</span>
+<span>L1 Rule Engine</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted mt-0.5">Risk Level: Zero</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1 flex-wrap font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-primary font-bold">Proration Calculator</span>
+<span class="text-text-muted">→</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-subtle border border-border-subtle text-text-body">Stripe Checkout Link Gen</span>
+</div>
+<div class="font-label-sm text-label-sm text-state-verified font-medium mt-0.5">Instant self-serve payment intent emitted</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="font-label-md text-label-md text-state-verified font-bold">52ms</div>
+<div class="font-label-sm text-label-sm text-text-muted">$0.0002 <span class="text-state-verified font-medium">(-98%)</span></div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<div class="flex items-center gap-1 text-state-verified font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>100% Policy Grounded</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted">Prorated Table 2024.10</div>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-sky-50 text-primary border border-sky-200 font-bold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[12px]">flash_on</span>
+<span>Fast-Path Generated</span>
+</span>
+</td>
+<td class="py-3 px-space-md whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100" onclick="event.stopPropagation()">
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-primary transition-colors" onclick="inspectRoute('NR-9035')" title="Inspect Route DAG">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-state-verified transition-colors" onclick="viewEvidence('NR-9035')" title="View Evidence">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-subtle text-text-muted hover:text-text-heading transition-colors" onclick="openDrawer('NR-9035')" title="Inspect Row Drawer">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Pagination & Compliance Footprint -->
+<div class="px-space-md py-space-sm flex flex-col md:flex-row items-center justify-between gap-space-sm bg-surface-card border-t border-border-subtle text-text-muted font-label-sm text-label-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-state-verified">verified_user</span>
+<span>SOC2 Type II &amp; GDPR compliant audit trail. All inputs sanitized of PII. Deterministic seed hashes retained for 90 days.</span>
+</div>
+<div class="flex items-center gap-space-md">
+<span>Showing <strong class="text-text-heading">1 - 8</strong> of <strong class="text-text-heading">142,890</strong> results</span>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded bg-surface-subtle border border-border-subtle hover:bg-slate-200/70 text-text-body disabled:opacity-40 disabled:cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[14px]">chevron_left</span>
+</button>
+<span class="px-2 py-0.5 rounded bg-primary text-on-primary font-bold">1</span>
+<button class="px-2 py-0.5 rounded hover:bg-surface-subtle text-text-body">2</button>
+<button class="px-2 py-0.5 rounded hover:bg-surface-subtle text-text-body">3</button>
+<span>...</span>
+<button class="px-2 py-0.5 rounded hover:bg-surface-subtle text-text-body">17,862</button>
+<button class="px-2 py-1 rounded bg-surface-subtle border border-border-subtle hover:bg-slate-200/70 text-text-body">
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Quick Inspection Slide-Over Drawer for Execution Telemetry -->
+<div class="fixed inset-y-0 right-0 w-full max-w-xl bg-surface-card border-l border-border-subtle shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col overflow-hidden" id="telemetryDrawer">
+<!-- Drawer Header -->
+<div class="px-space-md py-space-sm bg-surface-subtle border-b border-border-subtle flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-sky-50 border border-sky-200 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">terminal</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-headline-md text-text-heading" id="drawerTitle">#NR-9042 Execution Trace</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold" id="drawerBadge">Escalated</span>
+</div>
+<div class="font-label-sm text-label-sm text-text-muted" id="drawerMeta">Timestamp: 14:22:18 UTC | Session: #SES-8819 | User: @marcus_v</div>
+</div>
+</div>
+<button class="p-1 rounded hover:bg-slate-200/70 text-text-muted hover:text-text-heading transition-colors" onclick="closeDrawer()">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Drawer Content Scrollable Area -->
+<div class="flex-1 overflow-y-auto p-space-md space-y-space-md">
+<!-- Section 1: Ingested Prompt & Context -->
+<div class="space-y-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-muted">Sanitized User Prompt Payload</span>
+<span class="font-label-sm text-label-sm text-state-verified font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">lock</span> PII Masked (Regex Layer 1)
+          </span>
+</div>
+<div class="p-space-sm bg-surface-subtle border border-border-subtle rounded font-label-md text-label-md text-text-heading font-mono text-[12px] leading-relaxed">
+          "Payment of $90 deducted from Visa [CARD_4012], booking [BK_9921] shows unconfirmed. Please verify if slot is locked or refund immediately."
+        </div>
+</div>
+<!-- Section 2: Safe Structured Reasoning Trace -->
+<div class="space-y-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-muted">NeuroRoute Dynamic Decision Logic</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Engine Decision Time: 14ms</span>
+</div>
+<div class="p-space-sm bg-surface-subtle border border-border-subtle rounded space-y-2 font-label-sm text-label-sm text-text-body">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[16px] text-primary mt-0.5">check_circle</span>
+<div>
+<strong class="text-text-heading">Intent Classification:</strong> Classified as <code class="text-primary font-mono font-semibold">payment_booking_discrepancy</code> with 98.4% probabilistic certainty.
+            </div>
+</div>
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[16px] text-state-verified mt-0.5">alt_route</span>
+<div>
+<strong class="text-text-heading">DAG Pruning Applied:</strong> Bypassed 3 conversational and speculative LLM nodes (saved ~1,200ms and $0.031). Directly initiated transactional corroboration.
+            </div>
+</div>
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[16px] text-state-risk mt-0.5">warning</span>
+<div>
+<strong class="text-text-heading">Escalation Trigger:</strong> Stripe transaction is <code class="text-state-verified font-mono font-semibold">succeeded</code> but Booking DB row state is <code class="text-state-risk font-mono font-semibold">PENDING_LOCK_COLLISION</code>. Automated rule requires staff verification for financial state disputes &gt;$50.
+            </div>
+</div>
+</div>
+</div>
+<!-- Section 3: Component Latency & Cost Breakdown -->
+<div class="space-y-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-muted">Dispatched Pipeline Node Latency Waterfall</span>
+<div class="bg-surface-subtle border border-border-subtle rounded p-space-sm space-y-space-xs font-label-sm text-label-sm">
+<!-- Step 1 -->
+<div>
+<div class="flex justify-between text-text-muted mb-1">
+<span>Stripe Gateway Query (#ch_3N82xL)</span>
+<span class="text-text-heading font-semibold">240ms</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full" style="width: 20%;"></div>
+</div>
+</div>
+<!-- Step 2 -->
+<div>
+<div class="flex justify-between text-text-muted mb-1">
+<span>MySQL Bookings ACID Row Lock</span>
+<span class="text-text-heading font-semibold">65ms</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-state-verified-bright h-full" style="width: 8%;"></div>
+</div>
+</div>
+<!-- Step 3 -->
+<div>
+<div class="flex justify-between text-text-muted mb-1">
+<span>Fact Verifier / Ledger Reconciliation</span>
+<span class="text-text-heading font-semibold">110ms</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-accent-teal h-full" style="width: 12%;"></div>
+</div>
+</div>
+<!-- Step 4 -->
+<div>
+<div class="flex justify-between text-text-muted mb-1">
+<span>Concierge Escalation Queue Lock (#ESC-884)</span>
+<span class="text-state-risk font-semibold">770ms</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-state-risk h-full" style="width: 60%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Section 4: Raw JSON Telemetry Snippet -->
+<div class="space-y-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-text-muted">Raw Execution Event (NDJSON)</span>
+<button class="text-text-muted hover:text-primary font-label-sm text-label-sm flex items-center gap-1 transition-colors" onclick="copyRawJson()">
+<span class="material-symbols-outlined text-[14px]">content_copy</span> Copy Raw
+          </button>
+</div>
+<pre class="p-space-sm bg-slate-900 rounded text-sky-300 font-mono text-[11px] overflow-x-auto leading-relaxed max-h-48 scrollbar-none">{
+  "execution_id": "NR-9042",
+  "timestamp": "2024-10-24T14:22:18.421Z",
+  "pipeline_version": "2.4.0-kinetic",
+  "session_id": "SES-8819",
+  "customer_handle": "@marcus_v",
+  "intent": {
+    "name": "payment_booking_discrepancy",
+    "confidence": 0.9842,
+    "fallback_threshold": 0.85
+  },
+  "risk_score": 0.82,
+  "cost_usd": 0.0148,
+  "latency_ms": 1185,
+  "nodes_dispatched": ["Stripe_API", "MySQL_Bookings", "Fact_Verifier", "Concierge_Escalator"],
+  "pruned_nodes": ["Claude_Consensus", "Multi_Turn_Reflector", "Generic_FAQ"],
+  "disposition": "ESCALATED_HUMAN",
+  "escalation_ticket": "ESC-884",
+  "grounding_score": 0.998
+}</pre>
+</div>
+</div>
+<!-- Drawer Footer Actions -->
+<div class="p-space-md bg-surface-subtle border-t border-border-subtle flex items-center justify-between gap-space-sm">
+<a class="flex-1 flex items-center justify-center gap-1.5 px-space-sm py-2 rounded bg-surface-card border border-border-subtle hover:bg-slate-100 text-text-heading font-label-sm text-label-sm transition-colors shadow-sm" href="#" onclick="inspectRoute('NR-9042')">
+<span class="material-symbols-outlined text-[16px] text-primary">account_tree</span>
+<span>Open in Route Visualizer →</span>
+</a>
+<a class="flex-1 flex items-center justify-center gap-1.5 px-space-sm py-2 rounded bg-primary text-on-primary font-bold font-label-sm text-label-sm hover:bg-primary-container transition-colors shadow-sm" href="#" onclick="viewEvidence('NR-9042')">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>Inspect Evidence →</span>
+</a>
+</div>
+</div>
+<!-- Drawer Backdrop -->
+<div class="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-40 hidden transition-opacity" id="drawerBackdrop" onclick="closeDrawer()"></div>
+</div>
+<script>
+  let activeTier = 'ALL';
+  let activeStatus = 'ALL';
+  let isLiveActive = true;
+
+  function filterByTier(btn, tier) {
+    activeTier = tier;
+    document.querySelectorAll('.tier-pill').forEach(b => {
+      b.className = 'tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all';
+    });
+    btn.className = 'tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-primary text-on-primary font-semibold transition-all';
+    applyFilters();
+  }
+
+  function filterByStatus(btn, status) {
+    activeStatus = status;
+    document.querySelectorAll('.status-pill').forEach(b => {
+      b.classList.remove('ring-1', 'ring-primary', 'font-bold');
+      if (b.dataset.status === 'ALL') {
+        b.className = 'status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all';
+      }
+    });
+    btn.classList.add('font-bold', 'ring-1', 'ring-primary');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const searchVal = (document.getElementById('filterSearch').value || '').toLowerCase().trim();
+    const intentVal = document.getElementById('intentSelect').value;
+    const rows = document.querySelectorAll('.audit-row');
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+      const rowId = row.dataset.id.toLowerCase();
+      const rowTier = row.dataset.tier;
+      const rowStatus = row.dataset.status;
+      const rowIntent = row.dataset.intent;
+      const textContent = row.textContent.toLowerCase();
+
+      const matchesSearch = !searchVal || rowId.includes(searchVal) || textContent.includes(searchVal);
+      const matchesTier = activeTier === 'ALL' || rowTier === activeTier;
+      const matchesStatus = activeStatus === 'ALL' || rowStatus === activeStatus;
+      const matchesIntent = intentVal === 'ALL' || rowIntent === intentVal;
+
+      if (matchesSearch && matchesTier && matchesStatus && matchesIntent) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    document.getElementById('filteredCountLabel').textContent = `Showing ${visibleCount} of ${rows.length} runs`;
+  }
+
+  function resetFilters() {
+    document.getElementById('filterSearch').value = '';
+    document.getElementById('intentSelect').value = 'ALL';
+    document.getElementById('dateRangeSelect').value = '24h';
+    activeTier = 'ALL';
+    activeStatus = 'ALL';
+
+    document.querySelectorAll('.tier-pill').forEach((b, i) => {
+      if (i === 0) {
+        b.className = 'tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-primary text-on-primary font-semibold transition-all';
+      } else {
+        b.className = 'tier-pill px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all';
+      }
+    });
+
+    document.querySelectorAll('.status-pill').forEach((b, i) => {
+      b.classList.remove('ring-1', 'ring-primary', 'font-bold');
+      if (i === 0) {
+        b.className = 'status-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-subtle text-text-body hover:text-text-heading border border-border-subtle transition-all';
+      }
+    });
+
+    applyFilters();
+  }
+
+  function openDrawer(runId) {
+    const drawer = document.getElementById('telemetryDrawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+    document.getElementById('drawerTitle').textContent = '#' + runId + ' Execution Trace';
+    
+    drawer.classList.remove('translate-x-full');
+    backdrop.classList.remove('hidden');
+  }
+
+  function closeDrawer() {
+    const drawer = document.getElementById('telemetryDrawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+    drawer.classList.add('translate-x-full');
+    backdrop.classList.add('hidden');
+  }
+
+  function toggleExportMenu() {
+    const drop = document.getElementById('exportDropdown');
+    drop.classList.toggle('hidden');
+  }
+
+  // Close dropdown if clicked outside
+  window.addEventListener('click', function(e) {
+    const wrapper = document.getElementById('exportMenuWrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+      document.getElementById('exportDropdown').classList.add('hidden');
+    }
+  });
+
+  function downloadExport(fmt) {
+    alert(`Export initiated: Dispatching ${fmt} stream for 142,890 audit records. Your authenticated download link is compiling.`);
+    document.getElementById('exportDropdown').classList.add('hidden');
+  }
+
+  function triggerBatchReverify() {
+    alert("Batch Re-verification: 142,890 hashes scheduled for SHA-256 state matching. Current drift: 0.00%.");
+  }
+
+  function toggleFeed() {
+    isLiveActive = !isLiveActive;
+    const icon = document.getElementById('feedIcon');
+    const text = document.getElementById('feedText');
+    if (isLiveActive) {
+      icon.textContent = 'pause_circle';
+      icon.className = 'material-symbols-outlined text-[16px] text-state-verified';
+      text.textContent = 'Live Feed Active';
+    } else {
+      icon.textContent = 'play_circle';
+      icon.className = 'material-symbols-outlined text-[16px] text-state-risk';
+      text.textContent = 'Live Feed Paused';
+    }
+  }
+
+  function inspectRoute(id) {
+    window.location.hash = '#route-visualizer?id=' + id;
+  }
+
+  function viewEvidence(id) {
+    window.location.hash = '#verification-center?id=' + id;
+  }
+
+  function copyRawJson() {
+    navigator.clipboard?.writeText(document.querySelector('#telemetryDrawer pre').textContent);
+    alert('Raw execution payload copied to clipboard.');
+  }
+
+  // Keyboard shortcut listener (Cmd+K / Ctrl+K)
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      const input = document.getElementById('filterSearch');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+    if (e.key === 'Escape') {
+      closeDrawer();
+    }
+  });
+</script></main></div></body></html>
