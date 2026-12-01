@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.analytics import router as analytics_router
+from app.api.demo_preview import router as demo_preview_router
 from app.api.evaluation import router as evaluation_router
 from app.api.health import router as health_router
 from app.api.history import router as history_router
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(evaluation_router)
     app.include_router(history_router)
     app.include_router(analytics_router)
+    app.include_router(demo_preview_router)
 
     @app.get("/")
     def root():

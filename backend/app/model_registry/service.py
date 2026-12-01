@@ -1,4 +1,4 @@
-"""Business logic for the Model Catalogue and Scoring Settings."""
+"""Business logic for the Verified Model Catalogue and Scoring Settings."""
 
 from typing import List, Optional
 
@@ -6,13 +6,107 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import get_settings
 from app.database.models import ModelCatalogueEntry, ScoringConfig
+from app.database.seed import calculate_standard_cost
 from app.model_registry.schemas import (
+    BenchmarkEvidenceOut,
+    CompatibilityDetailsOut,
     ModelCatalogueOut,
     ReferencePricingOut,
     ScoringConfigOut,
     SettingsOut,
     SettingsUpdate,
+    TTFTEvidenceOut,
 )
+
+
+def entry_to_catalogue_out(entry: ModelCatalogueEntry) -> ModelCatalogueOut:
+    """Convert an ORM ModelCatalogueEntry into a provenance-rich schema."""
+    caps = sorted([c.capability for c in entry.capabilities if c.supported])
+    has_pricing = (
+        entry.input_cost_per_1m_usd is not None and entry.output_cost_per_1m_usd is not None
+    )
+    calc_cost = getattr(entry, "calculated_standard_cost_usd", None)
+    if calc_cost is None and has_pricing:
+        calc_cost = calculate_standard_cost(
+            entry.input_cost_per_1m_usd, entry.output_cost_per_1m_usd
+        )
+
+    has_benchmark = (
+        getattr(entry, "benchmark_score", None) is not None
+        or (
+            getattr(entry, "benchmark_score_min", None) is not None
+            and getattr(entry, "benchmark_score_max", None) is not None
+        )
+    )
+    has_ttft = (
+        getattr(entry, "ttft_seconds", None) is not None
+        or (
+            getattr(entry, "ttft_min_seconds", None) is not None
+            and getattr(entry, "ttft_max_seconds", None) is not None
+        )
+    )
+
+    return ModelCatalogueOut(
+        id=entry.id,
+        model_id=entry.model_id,
+        display_name=entry.display_name,
+        provider_name=entry.provider_name,
+        family=entry.family,
+        status=getattr(entry, "status", "active") or "active",
+        replacement_model_id=getattr(entry, "replacement_model_id", None),
+        context_window=entry.context_window,
+        max_output_tokens=entry.max_output_tokens,
+        supported_modalities=list(entry.supported_modalities or []),
+        capabilities=caps,
+        compatibility=CompatibilityDetailsOut(
+            supports_text_in=getattr(entry, "supports_text_in", True),
+            supports_text_out=getattr(entry, "supports_text_out", True),
+            supports_image_in=getattr(entry, "supports_image_in", False),
+            supports_audio_in=getattr(entry, "supports_audio_in", False),
+            supports_audio_out=getattr(entry, "supports_audio_out", False),
+            supports_video_in=getattr(entry, "supports_video_in", False),
+            supports_coding=getattr(entry, "supports_coding", True),
+            supports_reasoning=getattr(entry, "supports_reasoning", True),
+            compatibility_source_url=getattr(entry, "compatibility_source_url", None),
+            compatibility_verified_at=getattr(entry, "compatibility_verified_at", None),
+        ),
+        reference_pricing=ReferencePricingOut(
+            input_cost_per_1m_usd=entry.input_cost_per_1m_usd,
+            output_cost_per_1m_usd=entry.output_cost_per_1m_usd,
+            currency=getattr(entry, "pricing_currency", "USD") or "USD",
+            caching_pricing_notes=getattr(entry, "caching_pricing_notes", None),
+            long_context_pricing_notes=getattr(entry, "long_context_pricing_notes", None),
+            calculated_standard_cost_usd=calc_cost,
+            pricing_url=getattr(entry, "pricing_url", None),
+            pricing_source=entry.pricing_source,
+            pricing_updated_at=entry.pricing_updated_at,
+            pricing_available=has_pricing,
+        ),
+        benchmark_evidence=BenchmarkEvidenceOut(
+            benchmark_name=getattr(entry, "benchmark_name", None),
+            benchmark_score=getattr(entry, "benchmark_score", None),
+            benchmark_score_min=getattr(entry, "benchmark_score_min", None),
+            benchmark_score_max=getattr(entry, "benchmark_score_max", None),
+            benchmark_methodology=getattr(entry, "benchmark_methodology", None),
+            benchmark_source_url=getattr(entry, "benchmark_source_url", None),
+            benchmark_verified_at=getattr(entry, "benchmark_verified_at", None),
+            benchmark_available=has_benchmark,
+        ),
+        ttft_evidence=TTFTEvidenceOut(
+            ttft_seconds=getattr(entry, "ttft_seconds", None),
+            ttft_min_seconds=getattr(entry, "ttft_min_seconds", None),
+            ttft_max_seconds=getattr(entry, "ttft_max_seconds", None),
+            ttft_conditions=getattr(entry, "ttft_conditions", None),
+            ttft_reasoning_effort=getattr(entry, "ttft_reasoning_effort", None),
+            ttft_source_url=getattr(entry, "ttft_source_url", None),
+            ttft_verified_at=getattr(entry, "ttft_verified_at", None),
+            ttft_available=has_ttft,
+        ),
+        data_provenance=getattr(entry, "data_provenance", "verified_official_and_independent")
+        or "verified_official_and_independent",
+        reference_notes=entry.reference_notes,
+        is_enabled=entry.is_enabled,
+    )
 
 
 def list_catalogue_models(
@@ -20,44 +114,22 @@ def list_catalogue_models(
     provider_name: Optional[str] = None,
     only_enabled: bool = False,
 ) -> List[ModelCatalogueOut]:
-    """Return reference models from the catalogue (no external API calls)."""
+    """Return reference models from the catalogue (including deprecated ones unless filtered)."""
     query = db.query(ModelCatalogueEntry).options(joinedload(ModelCatalogueEntry.capabilities))
     if provider_name:
         query = query.filter(ModelCatalogueEntry.provider_name.ilike(provider_name))
     if only_enabled:
-        query = query.filter(ModelCatalogueEntry.is_enabled.is_(True))
-
-    entries = query.order_by(ModelCatalogueEntry.provider_name, ModelCatalogueEntry.display_name).all()
-    results: List[ModelCatalogueOut] = []
-
-    for entry in entries:
-        caps = sorted([c.capability for c in entry.capabilities if c.supported])
-        has_pricing = (
-            entry.input_cost_per_1m_usd is not None and entry.output_cost_per_1m_usd is not None
+        query = query.filter(
+            ModelCatalogueEntry.is_enabled.is_(True),
+            ModelCatalogueEntry.status == "active",
         )
-        results.append(
-            ModelCatalogueOut(
-                id=entry.id,
-                model_id=entry.model_id,
-                display_name=entry.display_name,
-                provider_name=entry.provider_name,
-                family=entry.family,
-                context_window=entry.context_window,
-                max_output_tokens=entry.max_output_tokens,
-                supported_modalities=list(entry.supported_modalities or []),
-                capabilities=caps,
-                reference_pricing=ReferencePricingOut(
-                    input_cost_per_1m_usd=entry.input_cost_per_1m_usd,
-                    output_cost_per_1m_usd=entry.output_cost_per_1m_usd,
-                    pricing_source=entry.pricing_source,
-                    pricing_updated_at=entry.pricing_updated_at,
-                    pricing_available=has_pricing,
-                ),
-                reference_notes=entry.reference_notes,
-                is_enabled=entry.is_enabled,
-            )
-        )
-    return results
+
+    entries = query.order_by(
+        ModelCatalogueEntry.status,
+        ModelCatalogueEntry.provider_name,
+        ModelCatalogueEntry.display_name,
+    ).all()
+    return [entry_to_catalogue_out(entry) for entry in entries]
 
 
 def get_settings_payload(db: Session) -> SettingsOut:
@@ -129,6 +201,9 @@ def update_settings_payload(db: Session, payload: SettingsUpdate) -> SettingsOut
                 entry.input_cost_per_1m_usd = pu.input_cost_per_1m_usd
             if pu.output_cost_per_1m_usd is not None:
                 entry.output_cost_per_1m_usd = pu.output_cost_per_1m_usd
+            entry.calculated_standard_cost_usd = calculate_standard_cost(
+                entry.input_cost_per_1m_usd, entry.output_cost_per_1m_usd
+            )
             if pu.pricing_source is not None:
                 entry.pricing_source = pu.pricing_source
             if pu.pricing_updated_at is not None:

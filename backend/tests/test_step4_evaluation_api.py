@@ -126,7 +126,7 @@ def test_evaluate_demo_sample_end_to_end(api_client):
         "model_ranking",
         "recommendation",
     ]
-    assert data["ranking"]["recommended_model_id"] == "gemini-2.5-flash"
+    assert data["ranking"]["recommended_model_id"] == "deepseek-flash"
     assert data["route_steps"][-1]["details"]["external_model_executed"] is False
 
 

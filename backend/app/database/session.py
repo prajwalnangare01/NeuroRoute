@@ -67,10 +67,13 @@ def reset_engine(database_url: Optional[str] = None) -> None:
 
 
 def init_db() -> None:
-    """Create all PostgreSQL tables if they do not yet exist."""
+    """Create all PostgreSQL tables and apply non-destructive column migrations."""
     from app.database import models  # noqa: F401 - register ORM metadata
+    from app.database.migrations import apply_safe_migrations
 
-    Base.metadata.create_all(bind=get_engine())
+    engine = get_engine()
+    Base.metadata.create_all(bind=engine)
+    apply_safe_migrations(engine)
 
 
 def get_db() -> Generator[Session, None, None]:

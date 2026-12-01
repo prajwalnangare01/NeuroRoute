@@ -1,4 +1,4 @@
-"""Pydantic schemas for the Model Catalogue, Scoring Settings, and Health endpoints."""
+"""Pydantic schemas for the Verified Model Catalogue, Evidence Metadata, and Settings."""
 
 from typing import List, Optional
 
@@ -8,9 +8,49 @@ from pydantic import BaseModel, Field, model_validator
 class ReferencePricingOut(BaseModel):
     input_cost_per_1m_usd: Optional[float] = None
     output_cost_per_1m_usd: Optional[float] = None
+    currency: str = "USD"
+    caching_pricing_notes: Optional[str] = None
+    long_context_pricing_notes: Optional[str] = None
+    calculated_standard_cost_usd: Optional[float] = None  # 1,000 in + 500 out comparison cost
+    pricing_url: Optional[str] = None
     pricing_source: Optional[str] = None
     pricing_updated_at: Optional[str] = None
     pricing_available: bool = False
+
+
+class BenchmarkEvidenceOut(BaseModel):
+    benchmark_name: Optional[str] = None
+    benchmark_score: Optional[float] = None
+    benchmark_score_min: Optional[float] = None
+    benchmark_score_max: Optional[float] = None
+    benchmark_methodology: Optional[str] = None
+    benchmark_source_url: Optional[str] = None
+    benchmark_verified_at: Optional[str] = None
+    benchmark_available: bool = False
+
+
+class TTFTEvidenceOut(BaseModel):
+    ttft_seconds: Optional[float] = None
+    ttft_min_seconds: Optional[float] = None
+    ttft_max_seconds: Optional[float] = None
+    ttft_conditions: Optional[str] = None
+    ttft_reasoning_effort: Optional[str] = None
+    ttft_source_url: Optional[str] = None
+    ttft_verified_at: Optional[str] = None
+    ttft_available: bool = False
+
+
+class CompatibilityDetailsOut(BaseModel):
+    supports_text_in: bool = True
+    supports_text_out: bool = True
+    supports_image_in: bool = False
+    supports_audio_in: bool = False
+    supports_audio_out: bool = False
+    supports_video_in: bool = False
+    supports_coding: bool = True
+    supports_reasoning: bool = True
+    compatibility_source_url: Optional[str] = None
+    compatibility_verified_at: Optional[str] = None
 
 
 class ModelCatalogueOut(BaseModel):
@@ -19,11 +59,17 @@ class ModelCatalogueOut(BaseModel):
     display_name: str
     provider_name: str
     family: str
+    status: str = "active"  # active | deprecated
+    replacement_model_id: Optional[str] = None
     context_window: Optional[int] = None
     max_output_tokens: Optional[int] = None
     supported_modalities: List[str]
     capabilities: List[str]
+    compatibility: CompatibilityDetailsOut = Field(default_factory=CompatibilityDetailsOut)
     reference_pricing: ReferencePricingOut
+    benchmark_evidence: BenchmarkEvidenceOut = Field(default_factory=BenchmarkEvidenceOut)
+    ttft_evidence: TTFTEvidenceOut = Field(default_factory=TTFTEvidenceOut)
+    data_provenance: str = "verified_official_and_independent"
     reference_notes: Optional[str] = None
     is_enabled: bool
 

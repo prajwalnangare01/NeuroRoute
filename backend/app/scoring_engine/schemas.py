@@ -21,19 +21,30 @@ class ScoringWeights(BaseModel):
 
 
 class RankedModelBreakdown(BaseModel):
-    """Full mathematical breakdown for one candidate model (for explainability & UI)."""
+    """Full mathematical breakdown separating factual catalogue evidence from Gemini predictions."""
 
     model_id: str
     display_name: str
     provider_name: str
+    model_status: str = "active"
 
-    # Compatibility
+    # Compatibility & calibration
     is_compatible: bool
     compatibility_reason: str
     matched_capabilities: List[str]
     missing_capabilities: List[str]
+    calibration_status: str = "calibrated"  # calibrated | pending_calibration | ineligible
+    calibration_reason: Optional[str] = None
 
-    # Gemini predicted ranges (kept explicitly separate from normalized math scores)
+    # Factual Reference Evidence (preserved separately from Gemini predictions)
+    factual_benchmark_name: Optional[str] = None
+    factual_benchmark_score: Optional[float] = None
+    factual_ttft_seconds: Optional[float] = None
+    factual_ttft_reasoning_effort: Optional[str] = None
+    factual_standard_cost_usd: Optional[float] = None
+    comparability_note: Optional[str] = None
+
+    # Gemini predicted ranges (explicitly estimates)
     suitability_min: Optional[float] = None
     suitability_max: Optional[float] = None
     predicted_latency_min_s: Optional[float] = None
@@ -42,15 +53,18 @@ class RankedModelBreakdown(BaseModel):
     estimated_cost_max: Optional[float] = None
     currency: str = "USD"
     prediction_reason: str
-    prediction_confidence: str
 
-    # Mathematical Normalization (0-100, or None when metric is missing)
+    # Evidence-derived confidence (computed in Python, never blindly copied)
+    prediction_confidence: str
+    confidence_score: int = 0
+    confidence_reason: str = ""
+
+    # Mathematical Normalization (0-100, or None when unavailable / pending calibration)
     missing_fields: List[str] = Field(default_factory=list)
     normalized_suitability: Optional[float] = None
     normalized_latency: Optional[float] = None
     normalized_cost: Optional[float] = None
 
-    # Effective weights & weighted contributions
     effective_weights: Dict[str, float] = Field(default_factory=dict)
     weighted_contributions: Dict[str, float] = Field(default_factory=dict)
     final_score: Optional[float] = None
@@ -68,6 +82,7 @@ class MathematicalRankingResult(BaseModel):
     formula_summary: str
     recommended_model_id: Optional[str] = None
     recommended_score: Optional[float] = None
+    calibration_summary: str = "calibrated"
     selection_reason: str
     tie_breaker_applied: bool = False
     ranked_models: List[RankedModelBreakdown]

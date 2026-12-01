@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # Google Gemini API (the only external AI provider)
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     gemini_analyzer_model: str = Field(
-        default="gemini-2.5-flash",
+        default="gemini-3.5-flash-lite",
         alias="GEMINI_ANALYZER_MODEL",
     )
     gemini_timeout_seconds: float = Field(default=20.0, alias="GEMINI_TIMEOUT_SECONDS")

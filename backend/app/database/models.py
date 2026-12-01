@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for NeuroRoute (Gemini evaluation & mathematical ranking)."""
+"""SQLAlchemy ORM models for NeuroRoute (verified factual catalogue + separate Gemini predictions)."""
 
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -25,7 +25,7 @@ def utcnow() -> datetime:
 
 
 class ModelCatalogueEntry(Base):
-    """Provider-independent AI model reference metadata used for evaluation & comparison."""
+    """Factual model catalogue with verified official pricing, benchmarks, TTFT, and provenance."""
 
     __tablename__ = "model_catalogue"
 
@@ -34,17 +34,58 @@ class ModelCatalogueEntry(Base):
     display_name: Mapped[str] = mapped_column(String(150), nullable=False)
     provider_name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     family: Mapped[str] = mapped_column(String(80), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="active", nullable=False)  # active | deprecated
+    replacement_model_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+
     context_window: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     max_output_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     supported_modalities: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
 
-    # Public reference pricing (nullable when unavailable; never fabricated)
+    # Compatibility booleans (never assumed)
+    supports_text_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    supports_text_out: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    supports_image_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    supports_audio_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    supports_audio_out: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    supports_video_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    supports_coding: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    supports_reasoning: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    compatibility_source_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    compatibility_verified_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+
+    # Official API pricing (nullable when unavailable; never fabricated)
     input_cost_per_1m_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     output_cost_per_1m_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    pricing_currency: Mapped[str] = mapped_column(String(10), default="USD", nullable=False)
+    caching_pricing_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    long_context_pricing_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    calculated_standard_cost_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    pricing_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     pricing_source: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     pricing_updated_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-    reference_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+    # Independently measured benchmark data (never conflated with Gemini estimates)
+    benchmark_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    benchmark_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    benchmark_score_min: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    benchmark_score_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    benchmark_methodology: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    benchmark_source_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    benchmark_verified_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+
+    # Independently measured TTFT latency data
+    ttft_seconds: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ttft_min_seconds: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ttft_max_seconds: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ttft_conditions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    ttft_reasoning_effort: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    ttft_source_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    ttft_verified_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+
+    data_provenance: Mapped[str] = mapped_column(
+        String(80), default="verified_official_and_independent", nullable=False
+    )
+    reference_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -91,7 +132,7 @@ class ScoringConfig(Base):
 
 
 class QueryEvaluation(Base):
-    """Persisted query evaluation containing Gemini's analysis and NeuroRoute's top recommendation."""
+    """Persisted evaluation containing Gemini predictions, math recommendation, and reproducible snapshots."""
 
     __tablename__ = "query_evaluations"
 
@@ -101,12 +142,10 @@ class QueryEvaluation(Base):
     query_text: Mapped[str] = mapped_column(Text, nullable=False)
     priority_mode: Mapped[str] = mapped_column(String(50), default="best_overall", nullable=False)
 
-    # Evaluation source ('gemini' for live API calls, 'demo_sample' for sample data)
     analyzer_source: Mapped[str] = mapped_column(String(40), nullable=False)
     analyzer_model: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     is_sample_data: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
 
-    # Gemini query_analysis structured fields
     category: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     subcategory: Mapped[str] = mapped_column(String(100), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -115,13 +154,15 @@ class QueryEvaluation(Base):
     reasoning_requirements: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     confidence_or_uncertainty: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    # Gemini API telemetry (actual call to Gemini analyzer only)
     gemini_latency_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     gemini_input_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     gemini_output_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     raw_gemini_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    # Final mathematical recommendation (no external model execution)
+    # Immutable snapshots for reproducibility even if catalogue/weights change later
+    catalogue_snapshot: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    scoring_weights_snapshot: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
     recommended_model_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True, index=True)
     recommended_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     recommendation_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -139,7 +180,7 @@ class QueryEvaluation(Base):
 
 
 class ModelPrediction(Base):
-    """Predicted suitability/latency/cost ranges from Gemini + independent mathematical scores."""
+    """Gemini predicted ranges + Python math score + evidence-derived confidence."""
 
     __tablename__ = "model_predictions"
 
@@ -150,7 +191,6 @@ class ModelPrediction(Base):
     model_id: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     provider_name: Mapped[str] = mapped_column(String(80), nullable=False)
 
-    # Gemini predicted ranges (explicitly estimates, never actual measurements)
     suitability_min: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     suitability_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     predicted_latency_min_s: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -159,9 +199,13 @@ class ModelPrediction(Base):
     estimated_cost_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     currency: Mapped[str] = mapped_column(String(10), default="USD", nullable=False)
     prediction_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    prediction_confidence: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
 
-    # Mathematical Engine Outputs
+    # Evidence-derived confidence & calibration status
+    prediction_confidence: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    confidence_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    calibration_status: Mapped[str] = mapped_column(String(40), default="calibrated", nullable=False)
+    calibration_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
     is_compatible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     missing_fields: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     normalized_suitability: Mapped[Optional[float]] = mapped_column(Float, nullable=True)

@@ -2,11 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, Save, ShieldCheck } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { useEvaluation } from '../context/EvaluationContext'
+import { useToast } from '../context/ToastContext'
+import { Button } from '../components/Button'
 import { StatusBadge } from '../components/StatusBadge'
 
 export default function SettingsPage() {
   const { health, refreshHealth } = useEvaluation()
+  const toast = useToast()
   const [settingsData, setSettingsData] = useState(null)
+  const [isPreview, setIsPreview] = useState(false)
   const [defaultPriority, setDefaultPriority] = useState('best_overall')
   const [scoringConfigs, setScoringConfigs] = useState([])
   const [modelToggles, setModelToggles] = useState({})
@@ -17,19 +21,38 @@ export default function SettingsPage() {
   const loadSettings = useCallback(async () => {
     setError(null)
     try {
-      const res = await neurorouteApi.getSettings()
-      setSettingsData(res)
-      setDefaultPriority(res.default_priority)
-      setScoringConfigs(res.scoring_configs || [])
-      const toggles = {}
-      ;(res.models || []).forEach((m) => {
-        toggles[m.model_id] = m.is_enabled
-      })
-      setModelToggles(toggles)
+      const currentHealth = health || (await neurorouteApi.getHealth())
+      if (currentHealth?.database_connected) {
+        const res = await neurorouteApi.getSettings()
+        setSettingsData(res)
+        setDefaultPriority(res.default_priority)
+        setScoringConfigs(res.scoring_configs || [])
+        const toggles = {}
+        ;(res.models || []).forEach((m) => {
+          toggles[m.model_id] = m.is_enabled
+        })
+        setModelToggles(toggles)
+        setIsPreview(false)
+      } else {
+        const [cfgs, mods] = await Promise.all([
+          neurorouteApi.previewScoringConfigs(),
+          neurorouteApi.previewModels(),
+        ])
+        setScoringConfigs(cfgs || [])
+        setSettingsData({ models: mods || [] })
+        const toggles = {}
+        ;(mods || []).forEach((m) => {
+          toggles[m.model_id] = m.is_enabled
+        })
+        setModelToggles(toggles)
+        setIsPreview(true)
+      }
     } catch (err) {
-      setError(extractApiError(err))
+      const msg = extractApiError(err)
+      setError(msg)
+      toast.error('Failed to Load Settings', msg)
     }
-  }, [])
+  }, [health, toast])
 
   useEffect(() => {
     loadSettings()
@@ -49,6 +72,14 @@ export default function SettingsPage() {
   })
 
   const handleSave = async () => {
+    if (isPreview) {
+      toast.info('Read-Only Preview', 'Connect Supabase DATABASE_URL in .env to save changes.')
+      return
+    }
+    if (!allWeightsValid) {
+      toast.warning('Invalid Scoring Weights', 'Each priority profile must sum to 1.00.')
+      return
+    }
     setSaving(true)
     setError(null)
     setMessage(null)
@@ -70,9 +101,13 @@ export default function SettingsPage() {
       const updated = await neurorouteApi.updateSettings(payload)
       setSettingsData(updated)
       await refreshHealth()
-      setMessage('Settings saved to Supabase PostgreSQL.')
+      const successMsg = 'Settings saved to Supabase PostgreSQL.'
+      setMessage(successMsg)
+      toast.success('Configuration Saved', successMsg)
     } catch (err) {
-      setError(extractApiError(err))
+      const msg = extractApiError(err)
+      setError(msg)
+      toast.error('Save Failed', msg)
     } finally {
       setSaving(false)
     }
@@ -89,16 +124,27 @@ export default function SettingsPage() {
             Gemini &amp; Scoring Settings
           </h1>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
           onClick={handleSave}
-          disabled={saving || !allWeightsValid || !settingsData}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary hover:bg-primary-dark text-white text-xs font-semibold disabled:opacity-50"
+          loading={saving}
+          disabled={!allWeightsValid || isPreview}
         >
-          <Save className="w-4 h-4" />
-          <span>{saving ? 'Saving...' : 'Save Configuration'}</span>
-        </button>
+          {!saving && <Save className="w-4 h-4" />}
+          <span>
+            {isPreview ? 'Read-Only Preview (Connect DB to Save)' : saving ? 'Saving...' : 'Save Configuration'}
+          </span>
+        </Button>
       </div>
+
+      {isPreview && (
+        <div className="rounded border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
+          <strong>Preview Mode:</strong> Showing default scoring presets. Add your Supabase{' '}
+          <code className="font-mono">DATABASE_URL</code> in <code className="font-mono">.env</code>{' '}
+          to persist custom scoring weights and model toggles.
+        </div>
+      )}
 
       {message && (
         <div className="rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 flex items-center gap-2 text-xs text-emerald-800">
@@ -114,13 +160,13 @@ export default function SettingsPage() {
       )}
 
       {/* Environment & Secrets Safety Status */}
-      <div className="rounded-lg bg-white border border-border-subtle p-4 space-y-3">
+      <div className="rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-text-heading">
           <ShieldCheck className="w-4 h-4 text-state-verified" />
           <span>Backend Connections (Environment Variables Only)</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
+          <div className="p-3.5 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
             <div>
               <div className="font-mono text-[10px] uppercase text-text-muted">Google Gemini API</div>
               <div className="font-semibold text-text-heading mt-0.5">
@@ -132,17 +178,17 @@ export default function SettingsPage() {
             </StatusBadge>
           </div>
 
-          <div className="p-3 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
+          <div className="p-3.5 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
             <div>
               <div className="font-mono text-[10px] uppercase text-text-muted">Supabase PostgreSQL</div>
               <div className="font-semibold text-text-heading mt-0.5">Primary Persistence</div>
             </div>
-            <StatusBadge tone={health?.database_connected ? 'verified' : 'breach'}>
-              {health?.database_connected ? 'Connected' : 'Disconnected'}
+            <StatusBadge tone={health?.database_connected ? 'verified' : 'risk'}>
+              {health?.database_connected ? 'Connected' : 'Unconfigured'}
             </StatusBadge>
           </div>
 
-          <div className="p-3 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
+          <div className="p-3.5 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
             <div>
               <div className="font-mono text-[10px] uppercase text-text-muted">Demo Mode</div>
               <div className="font-semibold text-text-heading mt-0.5">Zero-Quota Exploration</div>
@@ -153,19 +199,22 @@ export default function SettingsPage() {
           </div>
         </div>
         <p className="text-[11px] text-text-muted">
-          Secrets (`GEMINI_API_KEY`, `DATABASE_URL`) are configured exclusively in the backend `.env` file and are never exposed to the browser.
+          Secrets (<code className="font-mono">GEMINI_API_KEY</code>,{' '}
+          <code className="font-mono">DATABASE_URL</code>) are configured exclusively in the backend{' '}
+          <code className="font-mono">.env</code> file and are never exposed to the browser.
         </p>
       </div>
 
       {/* Scoring Weight Profiles */}
-      <div className="rounded-lg bg-white border border-border-subtle p-4 space-y-4">
+      <div className="rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-text-heading">
               Priority Scoring Weight Profiles
             </h2>
             <p className="text-xs text-text-muted">
-              Each profile&apos;s weights (`Suitability + Latency + Cost`) must add up to `1.00`.
+              Each profile&apos;s weights (<code className="font-mono">Suitability + Latency + Cost</code>) must add up to{' '}
+              <code className="font-mono">1.00</code>.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -191,7 +240,7 @@ export default function SettingsPage() {
             return (
               <div
                 key={cfg.priority_name}
-                className="p-3.5 rounded border border-border-subtle bg-canvas-bg space-y-2.5"
+                className="p-4 rounded border border-border-subtle bg-canvas-bg space-y-2.5"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-bold uppercase text-text-heading">
@@ -235,7 +284,7 @@ export default function SettingsPage() {
 
       {/* Catalogue Model Toggles */}
       {settingsData?.models?.length > 0 && (
-        <div className="rounded-lg bg-white border border-border-subtle p-4 space-y-3">
+        <div className="rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-3">
           <h2 className="text-sm font-semibold text-text-heading">
             Enabled Models in Gemini Evaluation Catalogue
           </h2>
@@ -243,7 +292,7 @@ export default function SettingsPage() {
             {settingsData.models.map((m) => (
               <label
                 key={m.model_id}
-                className="flex items-center justify-between p-2.5 rounded border border-border-subtle bg-canvas-bg cursor-pointer text-xs"
+                className="flex items-center justify-between p-3 rounded border border-border-subtle bg-canvas-bg cursor-pointer text-xs"
               >
                 <div>
                   <div className="font-semibold text-text-heading">{m.display_name}</div>

@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEvaluation } from '../context/EvaluationContext'
+import { Button } from './Button'
 import { StatusBadge } from './StatusBadge'
 
 const NAV_ITEMS = [
@@ -97,7 +98,7 @@ export function AppShell({ children }) {
                     setQuickOpen(false)
                     setQuickQuery('')
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded hover:bg-sky-50 text-left text-xs font-medium text-text-heading"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-md hover:bg-sky-50/80 text-left text-xs font-medium text-text-heading transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon className="w-4 h-4 text-primary" />
@@ -136,13 +137,15 @@ export function AppShell({ children }) {
                 </span>
               </div>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="iconSm"
               onClick={() => setMobileOpen(false)}
-              className="lg:hidden p-1 text-text-muted hover:text-text-heading"
+              aria-label="Close navigation"
+              className="lg:hidden"
             >
-              <X className="w-5 h-5" />
-            </button>
+              <X className="w-4 h-4" />
+            </Button>
           </div>
 
           <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -232,20 +235,22 @@ export function AppShell({ children }) {
       <div className="lg:pl-72">
         <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-white/90 backdrop-blur-md border-b border-border-subtle z-40 px-4 lg:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="icon"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded border border-border-subtle text-text-heading"
+              aria-label="Open navigation"
+              className="lg:hidden"
             >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-2 font-mono text-xs text-text-muted truncate">
+              <Menu className="w-4 h-4" />
+            </Button>
+            <div className="flex items-center gap-2 font-mono text-xs text-text-muted whitespace-nowrap">
               <span className="text-text-heading font-semibold">NeuroRoute</span>
               <span className="text-border-strong">/</span>
-              <span className="truncate text-text-heading font-medium">Evaluation Core</span>
+              <span className="text-text-heading font-medium">Evaluation Core</span>
             </div>
 
-            <div className="hidden xl:flex items-center gap-4 pl-4 border-l border-border-subtle font-mono text-[11px]">
+            <div className="hidden 2xl:flex items-center gap-4 pl-4 border-l border-border-subtle font-mono text-[11px] whitespace-nowrap">
               <div className="flex items-center gap-1.5">
                 <span className="text-text-muted">Analyzer:</span>
                 <span className="text-primary font-semibold">
@@ -253,38 +258,40 @@ export function AppShell({ children }) {
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-text-muted">Active Trace:</span>
+                <span className="text-text-muted">Trace:</span>
                 <span className="text-state-verified font-semibold">
                   {activeEvaluation ? activeEvaluation.evaluation_uid : 'Ready'}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-text-muted">Execution:</span>
-                <span className="text-state-risk font-semibold">Eval Only (₹0 Host)</span>
+                <span className="text-text-muted">Policy:</span>
+                <span className="text-state-risk font-semibold">Eval Only</span>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="subtle"
+              size="sm"
               onClick={() => setQuickOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-border-subtle rounded text-text-body hover:text-text-heading font-mono text-[11px] transition-colors"
+              className="hidden sm:inline-flex font-mono text-[11px] font-medium"
             >
               <Search className="w-3.5 h-3.5 text-text-muted" />
               <span>Quick Inspect</span>
-              <kbd className="px-1 py-0.5 rounded bg-slate-200/80 text-text-muted text-[9px]">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-border-subtle text-text-muted text-[9px] shadow-[0_1px_0_rgba(15,23,42,0.06)]">
                 ⌘K
               </kbd>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => navigate('/playground')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-container text-white rounded font-mono text-[11px] font-semibold shadow-sm transition-colors"
+              className="font-mono text-[11px]"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-3.5 h-3.5 fill-current" />
               <span>Test in Playground</span>
-            </button>
+            </Button>
           </div>
         </header>
 

@@ -10,21 +10,24 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts'
-import { Calculator, RotateCcw, Sparkles } from 'lucide-react'
+import { Calculator, RotateCcw } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { useEvaluation } from '../context/EvaluationContext'
+import { useToast } from '../context/ToastContext'
+import { Button } from '../components/Button'
 import { EstimateBanner } from '../components/EstimateBanner'
 
 const PRESETS = {
-  best_overall: { suitability: 0.5, latency: 0.25, cost: 0.25 },
+  best_overall: { suitability: 0.4, latency: 0.3, cost: 0.3 },
   best_quality: { suitability: 0.85, latency: 0.08, cost: 0.07 },
-  fastest_response: { suitability: 0.3, latency: 0.55, cost: 0.15 },
-  lowest_cost: { suitability: 0.3, latency: 0.15, cost: 0.55 },
+  fastest_response: { suitability: 0.25, latency: 0.6, cost: 0.15 },
+  lowest_cost: { suitability: 0.25, latency: 0.15, cost: 0.6 },
 }
 
 export default function DecisionVisualizer() {
   const navigate = useNavigate()
-  const { activeEvaluation, loadLatestIfEmpty } = useEvaluation()
+  const { health, activeEvaluation, loadLatestIfEmpty } = useEvaluation()
+  const toast = useToast()
 
   const [priorityMode, setPriorityMode] = useState('best_overall')
   const [weights, setWeights] = useState(PRESETS.best_overall)
@@ -49,49 +52,55 @@ export default function DecisionVisualizer() {
   const weightSum = Number((weights.suitability + weights.latency + weights.cost).toFixed(4))
   const isSumValid = Math.abs(weightSum - 1.0) <= 0.001
 
-  const runRecalculation = async (nextPriority, nextWeights, nextComplexity) => {
+  const runRecalculation = async (
+    nextPriority,
+    nextWeights,
+    nextComplexity,
+    feedbackTitle = 'Ranking Recalculated'
+  ) => {
     if (!activeEvaluation) return
     setLoading(true)
     setRecalcError(null)
     try {
-      const updated = await neurorouteApi.recalculateEvaluation(
-        activeEvaluation.evaluation_uid,
-        {
-          priority_mode: nextPriority,
-          custom_weights: nextWeights,
-          complexity_adjustment_enabled: nextComplexity,
-        }
-      )
+      const payload = {
+        priority_mode: nextPriority,
+        custom_weights: nextWeights,
+        complexity_adjustment_enabled: nextComplexity,
+      }
+      const isPreview =
+        activeEvaluation.evaluation_uid.startsWith('preview_') || !health?.database_connected
+      const updated = isPreview
+        ? await neurorouteApi.previewRecalculate(activeEvaluation.evaluation_uid, payload)
+        : await neurorouteApi.recalculateEvaluation(activeEvaluation.evaluation_uid, payload)
       setLiveRanking(updated)
+      toast.success(
+        feedbackTitle,
+        `Winner: ${updated?.recommended_model_id || 'None'} (${updated?.recommended_score ?? 'N/A'}/100)`
+      )
     } catch (err) {
-      setRecalcError(extractApiError(err))
+      const msg = extractApiError(err)
+      setRecalcError(msg)
+      toast.error('Recalculation Failed', msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const handlePresetChange = (mode) => {
+  const handlePresetChange = (mode, feedbackTitle) => {
     const preset = PRESETS[mode]
     setPriorityMode(mode)
     setWeights(preset)
-    runRecalculation(mode, preset, complexityEnabled)
+    runRecalculation(mode, preset, complexityEnabled, feedbackTitle || `Preset: ${mode.replace('_', ' ')}`)
   }
 
   if (!activeEvaluation || !liveRanking) {
     return (
-      <div className="rounded-lg bg-white border border-border-subtle p-10 text-center space-y-3">
+      <div className="rounded-lg bg-white border border-border-subtle p-10 text-center space-y-3 shadow-sm">
         <Calculator className="w-7 h-7 text-primary mx-auto" />
-        <h2 className="text-lg font-semibold text-text-heading">No Evaluation Loaded</h2>
-        <p className="text-xs text-text-muted max-w-md mx-auto">
-          Run an evaluation in AI Playground to inspect normalized inputs, dynamic weights, and weighted point contributions.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('/playground')}
-          className="px-4 py-2 rounded bg-primary text-white text-xs font-semibold"
-        >
+        <h2 className="text-lg font-semibold text-text-heading">Loading Mathematical Breakdown...</h2>
+        <Button variant="primary" size="md" onClick={() => navigate('/playground')}>
           Go to AI Playground
-        </button>
+        </Button>
       </div>
     )
   }
@@ -116,43 +125,84 @@ export default function DecisionVisualizer() {
             Mathematical Decision Visualizer
           </h1>
         </div>
-        <div className="font-mono text-xs bg-white border border-border-subtle px-3 py-1.5 rounded">
-          Complexity: <strong>{liveRanking.complexity_score}</strong>
+        <div className="font-mono text-xs bg-white border border-border-subtle px-3 py-1.5 rounded shadow-sm">
+          Query Complexity: <strong className="text-primary">{liveRanking.complexity_score}</strong> / 1.0
         </div>
       </div>
 
       <EstimateBanner evaluation={activeEvaluation} />
 
-      {/* Interactive What-If Controls + Formula */}
+      {/* Formula Steps Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="rounded-lg bg-white border border-border-subtle p-4 shadow-sm">
+          <div className="font-mono text-[10px] uppercase text-text-muted">1. Base Priority Weights</div>
+          <div className="mt-1.5 font-mono text-xs font-semibold text-text-heading">
+            S={liveRanking.base_weights.suitability.toFixed(2)} · L=
+            {liveRanking.base_weights.latency.toFixed(2)} · C=
+            {liveRanking.base_weights.cost.toFixed(2)}
+          </div>
+          <div className="text-[11px] text-text-muted mt-1 capitalize">
+            Policy: {liveRanking.priority_mode.replace('_', ' ')}
+          </div>
+        </div>
+
+        <div className="rounded-lg bg-white border border-border-subtle p-4 shadow-sm">
+          <div className="font-mono text-[10px] uppercase text-text-muted">
+            2. Complexity-Adjusted Weights
+          </div>
+          <div className="mt-1.5 font-mono text-xs font-semibold text-primary">
+            S={liveRanking.adjusted_weights.suitability.toFixed(2)} · L=
+            {liveRanking.adjusted_weights.latency.toFixed(2)} · C=
+            {liveRanking.adjusted_weights.cost.toFixed(2)}
+          </div>
+          <div className="text-[11px] text-text-muted mt-1">
+            {liveRanking.complexity_adjustment_applied
+              ? 'Dynamic complexity shift active (sum = 1.00)'
+              : 'Complexity shift disabled'}
+          </div>
+        </div>
+
+        <div className="rounded-lg bg-white border border-border-strong p-4 shadow-sm">
+          <div className="font-mono text-[10px] uppercase text-state-verified font-semibold">
+            3. Top Ranked Winner
+          </div>
+          <div className="mt-1.5 font-mono text-base font-bold text-text-heading">
+            {liveRanking.recommended_model_id} ({liveRanking.recommended_score}/100)
+          </div>
+          <div className="text-[11px] text-text-muted mt-1 truncate">
+            {liveRanking.formula_summary}
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Controls + Stacked Contribution Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 rounded-lg bg-white border border-border-subtle p-5 space-y-4">
+        <div className="lg:col-span-5 rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-text-heading">
-              Interactive Weight Simulator (Zero Quota)
+              Interactive What-If Simulator (₹0 Quota)
             </h2>
-            <button
-              type="button"
-              onClick={() => handlePresetChange('best_overall')}
-              className="inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-text-heading"
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => handlePresetChange('best_overall', 'Weights Reset to Default')}
+              className="!px-2 text-[11px]"
             >
               <RotateCcw className="w-3 h-3" /> Reset
-            </button>
+            </Button>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             {Object.keys(PRESETS).map((mode) => (
-              <button
+              <Button
                 key={mode}
-                type="button"
+                variant={priorityMode === mode ? 'accent' : 'secondary'}
+                size="sm"
                 onClick={() => handlePresetChange(mode)}
-                className={`px-2.5 py-1.5 rounded border text-xs font-medium capitalize ${
-                  priorityMode === mode
-                    ? 'bg-sky-50 border-primary text-sky-800 font-semibold'
-                    : 'bg-white border-border-subtle text-text-body hover:bg-canvas-bg'
-                }`}
+                className="capitalize"
               >
                 {mode.replace('_', ' ')}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -190,10 +240,17 @@ export default function DecisionVisualizer() {
                 onChange={(e) => {
                   const next = e.target.checked
                   setComplexityEnabled(next)
-                  if (isSumValid) runRecalculation(priorityMode, weights, next)
+                  if (isSumValid) {
+                    runRecalculation(
+                      priorityMode,
+                      weights,
+                      next,
+                      next ? 'Complexity Shift Enabled' : 'Complexity Shift Disabled'
+                    )
+                  }
                 }}
               />
-              <span>Complexity Weight Adjustment</span>
+              <span>Complexity Weight Shift</span>
             </label>
             <span
               className={`font-mono font-bold ${
@@ -204,14 +261,18 @@ export default function DecisionVisualizer() {
             </span>
           </div>
 
-          <button
-            type="button"
-            disabled={!isSumValid || loading}
-            onClick={() => runRecalculation(priorityMode, weights, complexityEnabled)}
-            className="w-full py-2 rounded bg-primary hover:bg-primary-dark text-white text-xs font-semibold disabled:opacity-50"
+          <Button
+            variant="primary"
+            size="md"
+            disabled={!isSumValid}
+            loading={loading}
+            onClick={() =>
+              runRecalculation(priorityMode, weights, complexityEnabled, 'Custom Weights Applied')
+            }
+            className="w-full"
           >
             {loading ? 'Recalculating...' : 'Apply Custom Weights'}
-          </button>
+          </Button>
 
           {recalcError && (
             <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded p-2">
@@ -220,31 +281,25 @@ export default function DecisionVisualizer() {
           )}
         </div>
 
-        {/* Stacked Contribution Chart */}
-        <div className="lg:col-span-7 rounded-lg bg-white border border-border-subtle p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-text-heading">
-                Weighted Score Contributions
-              </h2>
-              <p className="font-mono text-[11px] text-primary mt-0.5">
-                {liveRanking.formula_summary}
-              </p>
-            </div>
-            <div className="px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-xs font-mono font-bold text-emerald-800">
-              Winner: {liveRanking.recommended_model_id} ({liveRanking.recommended_score}/100)
-            </div>
+        <div className="lg:col-span-7 rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-text-heading">Weighted Point Contributions</h2>
+            <p className="font-mono text-[11px] text-primary mt-0.5">{liveRanking.formula_summary}</p>
           </div>
 
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={stackedData} layout="vertical" margin={{ top: 8, right: 20, left: 40, bottom: 8 }}>
+              <BarChart
+                data={stackedData}
+                layout="vertical"
+                margin={{ top: 8, right: 20, left: 40, bottom: 8 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                 <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748B' }} />
-                <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: '#0F172A' }} />
+                <YAxis type="category" dataKey="name" width={125} tick={{ fontSize: 11, fill: '#0F172A' }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="Suitability" stackId="a" fill="#0284C7" />
+                <Bar dataKey="Suitability" stackId="a" fill="#006194" />
                 <Bar dataKey="Latency" stackId="a" fill="#059669" />
                 <Bar dataKey="Cost" stackId="a" fill="#D97706" />
               </BarChart>
@@ -258,34 +313,32 @@ export default function DecisionVisualizer() {
       </div>
 
       {/* Granular Calculation Breakdown Table */}
-      <div className="rounded-lg bg-white border border-border-subtle overflow-hidden">
-        <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between">
+      <div className="rounded-lg bg-white border border-border-subtle shadow-sm overflow-hidden">
+        <div className="px-5 py-3 border-b border-border-subtle flex items-center justify-between">
           <h2 className="text-sm font-semibold text-text-heading">
-            Step-by-Step Normalization &amp; Contribution Table
+            Normalized Scores &amp; Weighted Contributions
           </h2>
           <span className="font-mono text-[11px] text-text-muted">
-            Adjusted Weights: S={liveRanking.adjusted_weights.suitability.toFixed(2)} · L=
-            {liveRanking.adjusted_weights.latency.toFixed(2)} · C=
-            {liveRanking.adjusted_weights.cost.toFixed(2)}
+            Missing metrics stay null and are proportionally excluded from weights
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-canvas-bg border-b border-border-subtle font-mono text-[11px] uppercase text-text-muted">
+              <tr className="bg-canvas-bg border-b border-border-subtle font-mono text-[10px] uppercase tracking-wider text-text-muted">
                 <th className="py-2.5 px-4">Rank</th>
                 <th className="py-2.5 px-4">Model</th>
                 <th className="py-2.5 px-4">Norm. Suitability</th>
                 <th className="py-2.5 px-4">Norm. Latency</th>
                 <th className="py-2.5 px-4">Norm. Cost</th>
-                <th className="py-2.5 px-4">Contributions (S / L / C)</th>
+                <th className="py-2.5 px-4">Points (S / L / C)</th>
                 <th className="py-2.5 px-4">Missing Data</th>
                 <th className="py-2.5 px-4">Final Score</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle text-xs font-mono tabular-nums">
               {liveRanking.ranked_models.map((m) => (
-                <tr key={m.model_id} className={m.rank === 1 ? 'bg-sky-50/40' : ''}>
+                <tr key={m.model_id} className={m.rank === 1 ? 'bg-sky-50/40 border-l-2 border-primary' : ''}>
                   <td className="py-2.5 px-4 font-bold">{m.rank != null ? `#${m.rank}` : '—'}</td>
                   <td className="py-2.5 px-4 font-sans font-semibold text-text-heading">
                     {m.display_name}
@@ -308,7 +361,11 @@ export default function DecisionVisualizer() {
                     {m.missing_fields?.length > 0 ? m.missing_fields.join(', ') : 'None'}
                   </td>
                   <td className="py-2.5 px-4 font-bold text-primary">
-                    {m.final_score != null ? `${m.final_score}/100` : 'Incompatible'}
+                    {m.calibration_status === 'pending_calibration'
+                      ? 'Pending calibration'
+                      : m.final_score != null
+                        ? `${m.final_score}/100`
+                        : 'Incompatible'}
                   </td>
                 </tr>
               ))}

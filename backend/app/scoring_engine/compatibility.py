@@ -1,4 +1,4 @@
-"""Capability and modality compatibility checks against the Model Catalogue."""
+"""Capability, deprecation, and modality compatibility checks against the verified Model Catalogue."""
 
 from dataclasses import dataclass
 from typing import List
@@ -21,7 +21,16 @@ def check_model_compatibility(
     model: ModelCatalogueOut,
     query_analysis: QueryAnalysisResult,
 ) -> CompatibilityAssessment:
-    """Verify input modality and required capabilities deterministically."""
+    """Verify active status, input modality flags, and required capabilities deterministically."""
+    if model.status == "deprecated":
+        rep = f" Replaced by {model.replacement_model_id}." if model.replacement_model_id else ""
+        return CompatibilityAssessment(
+            is_compatible=False,
+            matched_capabilities=[],
+            missing_capabilities=list(query_analysis.required_capabilities),
+            reason=f"{model.display_name} is marked deprecated.{rep}",
+        )
+
     if not model.is_enabled:
         return CompatibilityAssessment(
             is_compatible=False,
@@ -32,7 +41,15 @@ def check_model_compatibility(
 
     req_modality = query_analysis.input_modality.strip().lower()
     supported_modalities = {m.strip().lower() for m in model.supported_modalities}
-    if req_modality and req_modality not in supported_modalities:
+    modality_ok = (not req_modality) or (req_modality in supported_modalities)
+    if req_modality == "image" and not model.compatibility.supports_image_in:
+        modality_ok = False
+    elif req_modality == "audio" and not model.compatibility.supports_audio_in:
+        modality_ok = False
+    elif req_modality == "video" and not model.compatibility.supports_video_in:
+        modality_ok = False
+
+    if not modality_ok:
         return CompatibilityAssessment(
             is_compatible=False,
             matched_capabilities=[],
@@ -49,16 +66,14 @@ def check_model_compatibility(
     matched = [c for c in required_caps if c in model_caps]
     missing = [c for c in required_caps if c not in model_caps]
 
-    # Multimodal image capability check if listed in required_capabilities
-    if "multimodal_image" in missing:
+    if "multimodal_image" in missing and not model.compatibility.supports_image_in:
         return CompatibilityAssessment(
             is_compatible=False,
             matched_capabilities=matched,
             missing_capabilities=missing,
-            reason=f"{model.display_name} lacks required 'multimodal_image' capability.",
+            reason=f"{model.display_name} lacks verified image input compatibility.",
         )
 
-    # Require at least one matching capability (or all if only 1 capability required)
     if required_caps and not matched:
         return CompatibilityAssessment(
             is_compatible=False,
@@ -79,5 +94,5 @@ def check_model_compatibility(
         is_compatible=True,
         matched_capabilities=matched,
         missing_capabilities=[],
-        reason=f"All {len(matched)} required capabilities and modality '{req_modality}' supported.",
+        reason=f"All {len(matched)} required capabilities and modality '{req_modality}' verified.",
     )

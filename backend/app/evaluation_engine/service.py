@@ -1,4 +1,4 @@
-"""Orchestration service connecting Gemini evaluation, mathematical ranking, and Supabase persistence."""
+"""Orchestration service connecting Gemini evaluation, mathematical ranking, and Supabase snapshots."""
 
 from collections import Counter
 import time
@@ -37,15 +37,16 @@ from app.gemini_service.schemas import (
     QueryAnalysisResult,
     SuitabilityRange,
 )
+from app.model_registry.schemas import ModelCatalogueOut
 from app.model_registry.service import list_catalogue_models
 from app.scoring_engine import MathematicalRankingResult, ScoringWeights, rank_candidate_models
 from app.scoring_engine.schemas import RankedModelBreakdown
 
 LIVE_DISCLAIMER = (
-    "Suitability, latency, and cost ranges are Gemini predictions, not guaranteed or live-executed measurements."
+    "Suitability, latency, and cost ranges are Gemini query-specific predictions, separate from verified official pricing & independent benchmarks."
 )
 DEMO_DISCLAIMER = (
-    "SAMPLE DEMO DATA — Pre-recorded predictions for zero-quota exploration, ranked live by NeuroRoute's math engine."
+    "SAMPLE DEMO DATA — Verified official pricing & AA benchmarks paired with sample predictions, ranked live by NeuroRoute's math engine."
 )
 
 
@@ -112,35 +113,51 @@ def _to_evaluation_response(
     )
 
 
+def _snapshot_catalogue_from_record(
+    db: Session,
+    record: QueryEvaluation,
+) -> List[ModelCatalogueOut]:
+    """Use immutable stored catalogue_snapshot if present so historical runs stay reproducible."""
+    snap = getattr(record, "catalogue_snapshot", None)
+    if isinstance(snap, list) and snap:
+        return [ModelCatalogueOut.model_validate(item) for item in snap]
+    return list_catalogue_models(db)
+
+
 def _ranking_from_persisted_record(
     db: Session,
     record: QueryEvaluation,
 ) -> MathematicalRankingResult:
-    """Reconstruct MathematicalRankingResult from stored DB prediction rows."""
-    base_weights, complexity_enabled = _load_scoring_weights(db, record.priority_mode)
-    if base_weights is None:
-        base_weights = ScoringWeights(suitability=0.50, latency=0.25, cost=0.25)
-
-    catalogue = list_catalogue_models(db)
-    by_id = {m.model_id: m for m in catalogue}
-
-    # Reconstruct adjusted weights from stored predictions if available
-    first_weights = next(
-        (p.weights_used for p in record.predictions if p.weights_used), None
-    )
-    if first_weights and {"suitability", "latency", "cost"}.issubset(first_weights.keys()):
-        adjusted_weights = ScoringWeights(**first_weights)
+    """Reconstruct MathematicalRankingResult from stored predictions and immutable snapshots."""
+    weights_snap = getattr(record, "scoring_weights_snapshot", None) or {}
+    if "base_weights" in weights_snap and "adjusted_weights" in weights_snap:
+        base_weights = ScoringWeights.model_validate(weights_snap["base_weights"])
+        adjusted_weights = ScoringWeights.model_validate(weights_snap["adjusted_weights"])
+        complexity_enabled = bool(weights_snap.get("complexity_adjustment_enabled", True))
     else:
-        adjusted_weights = base_weights
+        loaded_w, complexity_enabled = _load_scoring_weights(db, record.priority_mode)
+        base_weights = loaded_w or ScoringWeights(suitability=0.40, latency=0.30, cost=0.30)
+        first_weights = next((p.weights_used for p in record.predictions if p.weights_used), None)
+        if first_weights and {"suitability", "latency", "cost"}.issubset(first_weights.keys()):
+            adjusted_weights = ScoringWeights(**first_weights)
+        else:
+            adjusted_weights = base_weights
+
+    catalogue = _snapshot_catalogue_from_record(db, record)
+    by_id = {m.model_id: m for m in catalogue}
 
     ranked: List[RankedModelBreakdown] = []
     for p in record.predictions:
         cat = by_id.get(p.model_id)
+        cal_status = getattr(p, "calibration_status", None) or (
+            "calibrated" if p.is_compatible and p.final_score is not None else "ineligible"
+        )
         ranked.append(
             RankedModelBreakdown(
                 model_id=p.model_id,
                 display_name=cat.display_name if cat else p.model_id,
                 provider_name=p.provider_name,
+                model_status=cat.status if cat else "active",
                 is_compatible=p.is_compatible,
                 compatibility_reason=(
                     "Compatible with query requirements."
@@ -149,6 +166,15 @@ def _ranking_from_persisted_record(
                 ),
                 matched_capabilities=list(record.required_capabilities or []) if p.is_compatible else [],
                 missing_capabilities=[] if p.is_compatible else list(record.required_capabilities or []),
+                calibration_status=cal_status,
+                calibration_reason=getattr(p, "calibration_reason", None),
+                factual_benchmark_name=cat.benchmark_evidence.benchmark_name if cat else None,
+                factual_benchmark_score=cat.benchmark_evidence.benchmark_score if cat else None,
+                factual_ttft_seconds=cat.ttft_evidence.ttft_seconds if cat else None,
+                factual_ttft_reasoning_effort=cat.ttft_evidence.ttft_reasoning_effort if cat else None,
+                factual_standard_cost_usd=(
+                    cat.reference_pricing.calculated_standard_cost_usd if cat else None
+                ),
                 suitability_min=p.suitability_min,
                 suitability_max=p.suitability_max,
                 predicted_latency_min_s=p.predicted_latency_min_s,
@@ -157,7 +183,9 @@ def _ranking_from_persisted_record(
                 estimated_cost_max=p.estimated_cost_max,
                 currency=p.currency,
                 prediction_reason=p.prediction_reason or "",
-                prediction_confidence=p.prediction_confidence or "medium",
+                prediction_confidence=p.prediction_confidence or "low",
+                confidence_score=0,
+                confidence_reason=getattr(p, "confidence_reason", "") or "",
                 missing_fields=list(p.missing_fields or []),
                 normalized_suitability=p.normalized_suitability,
                 normalized_latency=p.normalized_latency,
@@ -169,6 +197,7 @@ def _ranking_from_persisted_record(
             )
         )
 
+    cal_summary = "calibrated" if record.recommended_model_id else "pending_calibration"
     return MathematicalRankingResult(
         priority_mode=record.priority_mode,
         complexity_score=record.complexity_score,
@@ -182,6 +211,7 @@ def _ranking_from_persisted_record(
         ),
         recommended_model_id=record.recommended_model_id,
         recommended_score=record.recommended_score,
+        calibration_summary=cal_summary,
         selection_reason=record.recommendation_reason or "",
         tie_breaker_applied=False,
         ranked_models=ranked,
@@ -193,7 +223,7 @@ def run_query_evaluation(
     req: EvaluateQueryRequest,
     http_client: Optional[httpx.Client] = None,
 ) -> EvaluationResponseOut:
-    """Evaluate a query with Gemini (or Demo Sample), rank mathematically, and persist."""
+    """Evaluate a query with Gemini (or Demo Sample), rank mathematically, and persist snapshots."""
     settings = get_settings()
     cleaned_query = req.query_text.strip()
     if not cleaned_query:
@@ -212,7 +242,7 @@ def run_query_evaluation(
     t0 = time.perf_counter()
     catalogue = list_catalogue_models(db, only_enabled=True)
     if not catalogue:
-        raise ValueError("No enabled models exist in the Model Catalogue.")
+        raise ValueError("No enabled active models exist in the Model Catalogue.")
     step1_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     unsupported_filtered: List[str] = []
@@ -276,6 +306,12 @@ def run_query_evaluation(
         gemini_input_tokens=gemini_in_tokens,
         gemini_output_tokens=gemini_out_tokens,
         raw_gemini_json=raw_json,
+        catalogue_snapshot=[c.model_dump(mode="json") for c in catalogue],
+        scoring_weights_snapshot={
+            "base_weights": ranking.base_weights.model_dump(),
+            "adjusted_weights": ranking.adjusted_weights.model_dump(),
+            "complexity_adjustment_enabled": ranking.complexity_adjustment_applied,
+        },
         recommended_model_id=ranking.recommended_model_id,
         recommended_score=ranking.recommended_score,
         recommendation_reason=ranking.selection_reason,
@@ -298,6 +334,9 @@ def run_query_evaluation(
                 currency=item.currency,
                 prediction_reason=item.prediction_reason,
                 prediction_confidence=item.prediction_confidence,
+                confidence_reason=item.confidence_reason,
+                calibration_status=item.calibration_status,
+                calibration_reason=item.calibration_reason,
                 is_compatible=item.is_compatible,
                 missing_fields=item.missing_fields,
                 normalized_suitability=item.normalized_suitability,
@@ -315,7 +354,7 @@ def run_query_evaluation(
             query_evaluation_id=record.id,
             step_order=1,
             step_key="user_query",
-            step_label="User Query & Catalogue Load",
+            step_label="User Query & Verified Catalogue Snapshot",
             status="completed",
             duration_ms=step1_ms,
             details={
@@ -345,7 +384,7 @@ def run_query_evaluation(
             query_evaluation_id=record.id,
             step_order=3,
             step_key="mathematical_engine",
-            step_label="Mathematical Normalization & Weighting",
+            step_label="Mathematical Normalization, Calibration & Confidence",
             status="completed",
             duration_ms=math_ms,
             details={
@@ -363,8 +402,11 @@ def run_query_evaluation(
             status="completed",
             duration_ms=0.1,
             details={
-                "eligible_models": sum(1 for r in ranking.ranked_models if r.is_compatible),
-                "ineligible_models": sum(1 for r in ranking.ranked_models if not r.is_compatible),
+                "calibrated_models": sum(1 for r in ranking.ranked_models if r.calibration_status == "calibrated"),
+                "pending_calibration_models": sum(
+                    1 for r in ranking.ranked_models if r.calibration_status == "pending_calibration"
+                ),
+                "ineligible_models": sum(1 for r in ranking.ranked_models if r.calibration_status == "ineligible"),
                 "tie_breaker_applied": ranking.tie_breaker_applied,
             },
         ),
@@ -378,6 +420,7 @@ def run_query_evaluation(
             details={
                 "recommended_model_id": ranking.recommended_model_id,
                 "recommended_score": ranking.recommended_score,
+                "calibration_summary": ranking.calibration_summary,
                 "external_model_executed": False,
                 "note": "Recommendation only; no external LLM APIs were called.",
             },
@@ -401,7 +444,7 @@ def recalculate_evaluation_scores(
     evaluation_uid: str,
     req: RecalculateRequest,
 ) -> MathematicalRankingResult:
-    """Re-run the mathematical engine on a stored evaluation with new weights or priority."""
+    """Re-run the mathematical engine using the stored snapshot so history stays reproducible."""
     record = (
         db.query(QueryEvaluation)
         .options(joinedload(QueryEvaluation.predictions))
@@ -411,7 +454,7 @@ def recalculate_evaluation_scores(
     if record is None:
         raise ValueError(f"Evaluation '{evaluation_uid}' not found.")
 
-    catalogue = list_catalogue_models(db)
+    catalogue = _snapshot_catalogue_from_record(db, record)
     preds: List[ModelPredictionItem] = []
     for p in record.predictions:
         preds.append(
@@ -549,7 +592,7 @@ def get_overview_analytics(db: Session) -> OverviewAnalyticsOut:
     cat_total = db.query(func.count(ModelCatalogueEntry.id)).scalar() or 0
     cat_enabled = (
         db.query(func.count(ModelCatalogueEntry.id))
-        .filter(ModelCatalogueEntry.is_enabled.is_(True))
+        .filter(ModelCatalogueEntry.is_enabled.is_(True), ModelCatalogueEntry.status == "active")
         .scalar()
         or 0
     )
@@ -597,7 +640,7 @@ def seed_demo_evaluations(db: Session) -> List[EvaluationResponseOut]:
     """Idempotently populate clearly-labelled sample evaluations for zero-quota exploration."""
     created: List[EvaluationResponseOut] = []
     for key, (sample_query, _) in DEMO_SAMPLES.items():
-        idem_key = f"demo_seed_{key}"
+        idem_key = f"demo_seed_v2_{key}"
         res = run_query_evaluation(
             db=db,
             req=EvaluateQueryRequest(

@@ -30,4 +30,14 @@ export const neurorouteApi = {
   getHistory: (params) => api.get('/api/history', { params }).then((r) => r.data),
   getHistoryDetail: (uid) => api.get(`/api/history/${uid}`).then((r) => r.data),
   getOverviewAnalytics: () => api.get('/api/analytics/overview').then((r) => r.data),
+
+  // Stateless Demo Preview endpoints (used cleanly when Supabase DATABASE_URL is not yet set)
+  previewOverview: () => api.get('/api/demo/preview/overview').then((r) => r.data),
+  previewModels: () => api.get('/api/demo/preview/models').then((r) => r.data),
+  previewEvaluate: (payload) => api.post('/api/demo/preview/evaluate', payload).then((r) => r.data),
+  previewEvaluationDetail: (uid) =>
+    api.get(`/api/demo/preview/evaluations/${uid}`).then((r) => r.data),
+  previewRecalculate: (uid, payload) =>
+    api.post(`/api/demo/preview/evaluate/${uid}/recalculate`, payload).then((r) => r.data),
+  previewScoringConfigs: () => api.get('/api/demo/preview/scoring-configs').then((r) => r.data),
 }

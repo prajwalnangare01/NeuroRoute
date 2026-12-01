@@ -10,7 +10,7 @@ from app.gemini_service.schemas import (
     QueryAnalysisResult,
     SuitabilityRange,
 )
-from app.model_registry.schemas import ModelCatalogueOut, ReferencePricingOut
+from app.model_registry.schemas import CompatibilityDetailsOut, ModelCatalogueOut, ReferencePricingOut
 from app.scoring_engine import ScoringWeights, rank_candidate_models
 from app.scoring_engine.normalizer import normalize_costs, normalize_latencies
 from app.scoring_engine.weights import adjust_weights_for_complexity
@@ -26,6 +26,7 @@ def _catalogue() -> list[ModelCatalogueOut]:
             family="Fast",
             supported_modalities=["text"],
             capabilities=["general_knowledge", "code_generation", "summarization"],
+            compatibility=CompatibilityDetailsOut(supports_image_in=False),
             reference_pricing=ReferencePricingOut(pricing_available=True),
             is_enabled=True,
         ),
@@ -42,6 +43,7 @@ def _catalogue() -> list[ModelCatalogueOut]:
                 "algorithmic_reasoning",
                 "multimodal_image",
             ],
+            compatibility=CompatibilityDetailsOut(supports_image_in=True),
             reference_pricing=ReferencePricingOut(pricing_available=True),
             is_enabled=True,
         ),
@@ -58,6 +60,7 @@ def _catalogue() -> list[ModelCatalogueOut]:
                 "algorithmic_reasoning",
                 "multimodal_image",
             ],
+            compatibility=CompatibilityDetailsOut(supports_image_in=True),
             reference_pricing=ReferencePricingOut(pricing_available=True),
             is_enabled=True,
         ),
@@ -113,30 +116,27 @@ def _three_model_eval(
 
 
 def test_exact_hand_calculated_scores():
-    """Verify exact normalization and weighted sum against manual calculation."""
-    # complexity=0.5 means complexity adjustment delta is 0 -> exact base weights
+    """Verify exact normalization and 40/30/30 Balanced weighted sum against manual calculation."""
+    # complexity=0.5 means complexity adjustment delta is 0 -> exact base weights (0.40, 0.30, 0.30)
     result = rank_candidate_models(
         evaluation=_three_model_eval(complexity=0.5),
         catalogue_models=_catalogue(),
-        priority_mode="best_overall",  # 0.50 suit, 0.25 lat, 0.25 cost
+        priority_mode="best_overall",  # 0.40 suit, 0.30 lat, 0.30 cost
         complexity_adjustment_enabled=True,
     )
     by_id = {m.model_id: m for m in result.ranked_models}
 
-    # fast-cheap-text: suit=72, lat=100 (fastest 1.0/1.0), cost=100 (cheapest 0.001/0.001)
-    # score = 0.50*72 + 0.25*100 + 0.25*100 = 36 + 25 + 25 = 86.0
+    # fast-cheap-text: suit=72, lat=100, cost=100 -> 0.40*72 + 0.30*100 + 0.30*100 = 88.8
     assert by_id["fast-cheap-text"].normalized_suitability == pytest.approx(72.0)
     assert by_id["fast-cheap-text"].normalized_latency == pytest.approx(100.0)
     assert by_id["fast-cheap-text"].normalized_cost == pytest.approx(100.0)
-    assert by_id["fast-cheap-text"].final_score == pytest.approx(86.0)
+    assert by_id["fast-cheap-text"].final_score == pytest.approx(88.8)
 
-    # balanced-multimodal: suit=85, lat=50 (1.0/2.0), cost=50 (0.001/0.002)
-    # score = 0.50*85 + 0.25*50 + 0.25*50 = 42.5 + 12.5 + 12.5 = 67.5
-    assert by_id["balanced-multimodal"].final_score == pytest.approx(67.5)
+    # balanced-multimodal: suit=85, lat=50, cost=50 -> 0.40*85 + 0.30*50 + 0.30*50 = 64.0
+    assert by_id["balanced-multimodal"].final_score == pytest.approx(64.0)
 
-    # quality-flagship: suit=96, lat=25 (1.0/4.0), cost=10 (0.001/0.010)
-    # score = 0.50*96 + 0.25*25 + 0.25*10 = 48 + 6.25 + 2.5 = 56.75
-    assert by_id["quality-flagship"].final_score == pytest.approx(56.75)
+    # quality-flagship: suit=96, lat=25, cost=10 -> 0.40*96 + 0.30*25 + 0.30*10 = 48.9
+    assert by_id["quality-flagship"].final_score == pytest.approx(48.9)
 
 
 def test_priority_changes_winning_model():
@@ -213,7 +213,8 @@ def test_missing_data_never_fabricates_scores():
 
     assert by_id["fast-cheap-text"].normalized_latency is None
     assert by_id["fast-cheap-text"].normalized_cost is None
-    assert set(by_id["fast-cheap-text"].missing_fields) == {"predicted_latency_seconds", "estimated_cost"}
+    assert "latency_or_ttft" in by_id["fast-cheap-text"].missing_fields
+    assert "independent_benchmark" in by_id["fast-cheap-text"].missing_fields
     assert by_id["fast-cheap-text"].final_score == pytest.approx(85.0)
 
 
