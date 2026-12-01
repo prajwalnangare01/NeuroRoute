@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/logo.png" alt="NeuroRoute Logo" width="96" />
+</p>
+
 # NeuroRoute
 
 **NeuroRoute** is a Gemini-powered AI model evaluation and mathematical recommendation platform. Given a user query and priority profile, NeuroRoute uses Google Gemini as a structured query & candidate-model analyzer and then applies an independent, transparent mathematical scoring engine to rank models across suitability, estimated latency, and estimated cost.

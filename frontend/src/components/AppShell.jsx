@@ -1,7 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  Activity,
   BookOpen,
   Calculator,
   GitBranch,
@@ -10,6 +9,7 @@ import {
   Menu,
   Play,
   Scale,
+  Search,
   Settings,
   Sparkles,
   X,
@@ -19,7 +19,7 @@ import { StatusBadge } from './StatusBadge'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview Dashboard', icon: LayoutDashboard },
-  { to: '/playground', label: 'AI Playground', icon: Sparkles, badge: 'Evaluate' },
+  { to: '/playground', label: 'AI Playground', icon: Sparkles, badge: 'Interactive' },
   { to: '/comparison', label: 'Model Comparison', icon: Scale },
   { to: '/decision-visualizer', label: 'Decision Visualizer', icon: Calculator },
   { to: '/route-visualizer', label: 'Route Visualizer', icon: GitBranch },
@@ -32,13 +32,30 @@ export function AppShell({ children }) {
   const { health, activeEvaluation } = useEvaluation()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [quickQuery, setQuickQuery] = useState('')
 
   const dbOk = Boolean(health?.database_connected)
   const geminiOk = Boolean(health?.gemini_configured)
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setQuickOpen((prev) => !prev)
+      }
+      if (e.key === 'Escape') setQuickOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const filteredNav = NAV_ITEMS.filter((item) =>
+    item.label.toLowerCase().includes(quickQuery.toLowerCase())
+  )
+
   return (
     <div className="min-h-screen bg-canvas-bg text-text-body">
-      {/* Mobile Drawer Backdrop */}
       {mobileOpen && (
         <div
           className="fixed inset-0 bg-slate-900/30 z-40 lg:hidden"
@@ -46,30 +63,77 @@ export function AppShell({ children }) {
         />
       )}
 
+      {/* Quick Inspect Command Modal (⌘K) */}
+      {quickOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-[1px] flex items-start justify-center pt-24 px-4"
+          onClick={() => setQuickOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl bg-white border border-border-strong shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 px-4 py-3 border-b border-border-subtle">
+              <Search className="w-4 h-4 text-text-muted" />
+              <input
+                autoFocus
+                type="text"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                placeholder="Jump to page or inspector..."
+                className="w-full text-sm text-text-heading focus:outline-none"
+              />
+              <kbd className="px-1.5 py-0.5 rounded bg-surface-subtle text-[10px] font-mono text-text-muted">
+                ESC
+              </kbd>
+            </div>
+            <div className="p-2 max-h-72 overflow-y-auto divide-y divide-border-subtle/50">
+              {filteredNav.map(({ to, label, icon: Icon }) => (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={() => {
+                    navigate(to)
+                    setQuickOpen(false)
+                    setQuickQuery('')
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded hover:bg-sky-50 text-left text-xs font-medium text-text-heading"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4 text-primary" />
+                    {label}
+                  </span>
+                  <span className="font-mono text-[10px] text-text-muted">{to}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Fixed Sidebar matching Stitch Kinetic Clarity */}
       <aside
-        className={`fixed left-0 top-0 h-screen w-72 bg-white z-50 flex flex-col justify-between border-r border-border-subtle transition-transform duration-200 ${
+        className={`fixed left-0 top-0 h-screen w-72 bg-white z-50 flex flex-col justify-between border-r border-border-subtle shadow-sm transition-transform duration-200 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="h-16 px-4 flex items-center justify-between border-b border-border-subtle">
+          <div className="h-16 px-4 flex items-center justify-between border-b border-border-subtle bg-white">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-primary">
-                <Activity className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-lg bg-white border border-border-subtle p-1 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <img
+                  src="/logo.png"
+                  alt="NeuroRoute logo"
+                  className="w-full h-full object-contain"
+                />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[17px] font-bold tracking-tight text-text-heading">
-                    NeuroRoute
-                  </span>
-                  <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-semibold border border-sky-200">
-                    EVAL-ENGINE
-                  </span>
-                </div>
-                <div className="font-mono text-[10px] text-text-muted">
-                  Gemini + Math Ranking
-                </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[18px] font-bold tracking-tight text-text-heading">
+                  NeuroRoute
+                </span>
+                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-bold border border-sky-200">
+                  KINETIC
+                </span>
               </div>
             </div>
             <button
@@ -89,19 +153,20 @@ export function AppShell({ children }) {
                 end={to === '/'}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2 rounded text-sm transition-colors ${
+                  `flex items-center justify-between px-3 py-2 rounded text-[13px] transition-all ${
                     isActive
-                      ? 'bg-sky-50 text-sky-700 font-semibold border-l-2 border-primary'
+                      ? 'bg-sky-50 text-primary font-semibold border-l-2 border-primary shadow-sm'
                       : 'text-text-muted hover:bg-slate-50 hover:text-text-heading font-medium'
                   }`
                 }
               >
                 <div className="flex items-center gap-2.5">
-                  <Icon className="w-4 h-4 flex-shrink-0" />
+                  <Icon className="w-[17px] h-[17px] flex-shrink-0" />
                   <span>{label}</span>
                 </div>
                 {badge && (
-                  <span className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     {badge}
                   </span>
                 )}
@@ -110,46 +175,63 @@ export function AppShell({ children }) {
           </nav>
         </div>
 
-        {/* Bottom Honest System Status */}
-        <div className="p-3 border-t border-border-subtle bg-slate-50/70 space-y-2.5">
-          <div className="p-3 rounded-lg bg-white border border-border-subtle space-y-1.5">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase text-text-muted">
-              <span>System Status</span>
+        {/* Bottom Stitch-style Engine Status & Mode Card */}
+        <div className="p-3 space-y-2.5 border-t border-border-subtle bg-slate-50/70">
+          <div className="p-3 rounded-lg bg-white border border-border-subtle shadow-sm space-y-1.5">
+            <div className="flex items-center justify-between font-mono text-[10px] text-text-muted">
+              <span>ENGINE STATUS</span>
               <span
                 className={`w-2 h-2 rounded-full ${
-                  dbOk ? 'bg-emerald-500' : 'bg-amber-500'
+                  dbOk && geminiOk ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
                 }`}
               />
             </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-text-muted">Supabase DB</span>
-              <span className={`font-mono font-semibold ${dbOk ? 'text-state-verified' : 'text-state-risk'}`}>
-                {dbOk ? 'Connected' : 'Degraded'}
+            <div className="font-mono text-[11px] text-text-heading font-semibold flex items-center justify-between">
+              <span>Gemini Analyzer</span>
+              <span className={geminiOk ? 'text-state-verified' : 'text-state-risk'}>
+                {geminiOk ? 'Ready' : 'Demo Mode'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-text-muted">Gemini API</span>
-              <span className={`font-mono font-semibold ${geminiOk ? 'text-state-verified' : 'text-state-risk'}`}>
-                {geminiOk ? 'Configured' : 'Demo Only'}
+            <div className="font-mono text-[11px] text-text-heading font-semibold flex items-center justify-between">
+              <span>Supabase DB</span>
+              <span className={dbOk ? 'text-state-verified' : 'text-state-risk'}>
+                {dbOk ? 'Connected' : 'Preview Only'}
               </span>
+            </div>
+            <div className="font-mono text-[10px] text-text-muted truncate pt-0.5 border-t border-border-subtle">
+              {health?.gemini_analyzer_model || 'gemini-2.5-flash'} · Math Engine v1
             </div>
           </div>
 
-          <div className="flex items-center justify-between px-1">
-            <div className="text-[11px] text-text-muted font-mono">
-              {health?.gemini_analyzer_model || 'gemini-2.5-flash'}
+          <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center p-1 ring-1 ring-border-subtle flex-shrink-0 overflow-hidden">
+                <img
+                  src="/logo.png"
+                  alt="NeuroRoute"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-text-heading truncate">
+                  NeuroRoute Core
+                </div>
+                <div className="font-mono text-[10px] text-text-muted truncate">
+                  SNH&apos;26 · SNH-AI-02
+                </div>
+              </div>
             </div>
-            <StatusBadge tone={geminiOk ? 'verified' : 'risk'} showPip={false}>
-              {geminiOk ? 'Live Ready' : 'Zero-Quota'}
+            <StatusBadge tone={geminiOk && dbOk ? 'verified' : 'risk'} showPip={false}>
+              {geminiOk && dbOk ? 'Live' : 'Demo'}
             </StatusBadge>
           </div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Top Sticky Telemetry Header + Main Content */}
       <div className="lg:pl-72">
-        <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-white/95 backdrop-blur border-b border-border-subtle z-30 px-4 lg:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-white/90 backdrop-blur-md border-b border-border-subtle z-40 px-4 lg:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -159,23 +241,49 @@ export function AppShell({ children }) {
             </button>
             <div className="flex items-center gap-2 font-mono text-xs text-text-muted truncate">
               <span className="text-text-heading font-semibold">NeuroRoute</span>
-              <span>/</span>
-              <span className="truncate">
-                {activeEvaluation
-                  ? `Active: ${activeEvaluation.evaluation_uid} (${activeEvaluation.ranking?.recommended_model_id || 'ranked'})`
-                  : 'Gemini Evaluator & Mathematical Ranker'}
-              </span>
+              <span className="text-border-strong">/</span>
+              <span className="truncate text-text-heading font-medium">Evaluation Core</span>
+            </div>
+
+            <div className="hidden xl:flex items-center gap-4 pl-4 border-l border-border-subtle font-mono text-[11px]">
+              <div className="flex items-center gap-1.5">
+                <span className="text-text-muted">Analyzer:</span>
+                <span className="text-primary font-semibold">
+                  {health?.gemini_analyzer_model || 'gemini-2.5-flash'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-text-muted">Active Trace:</span>
+                <span className="text-state-verified font-semibold">
+                  {activeEvaluation ? activeEvaluation.evaluation_uid : 'Ready'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-text-muted">Execution:</span>
+                <span className="text-state-risk font-semibold">Eval Only (₹0 Host)</span>
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
+              onClick={() => setQuickOpen(true)}
+              className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-border-subtle rounded text-text-body hover:text-text-heading font-mono text-[11px] transition-colors"
+            >
+              <Search className="w-3.5 h-3.5 text-text-muted" />
+              <span>Quick Inspect</span>
+              <kbd className="px-1 py-0.5 rounded bg-slate-200/80 text-text-muted text-[9px]">
+                ⌘K
+              </kbd>
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/playground')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-dark text-white rounded text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-container text-white rounded font-mono text-[11px] font-semibold shadow-sm transition-colors"
             >
               <Play className="w-3.5 h-3.5" />
-              <span>Evaluate Query</span>
+              <span>Test in Playground</span>
             </button>
           </div>
         </header>
