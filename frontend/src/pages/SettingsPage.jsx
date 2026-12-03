@@ -1,316 +1,349 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, Save, ShieldCheck } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { KeyRound, Loader2, Save, Settings as SettingsIcon } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
-import { useEvaluation } from '../context/EvaluationContext'
-import { useToast } from '../context/ToastContext'
 import { Button } from '../components/Button'
 import { StatusBadge } from '../components/StatusBadge'
+import { useToast } from '../context/ToastContext'
 
-export default function SettingsPage() {
-  const { health, refreshHealth } = useEvaluation()
+export function SettingsPage() {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [savingPolicy, setSavingPolicy] = useState(false)
+  const [policyForm, setPolicyForm] = useState({
+    priority_name: 'balanced',
+    weight_capability: 0.4,
+    weight_latency: 0.3,
+    weight_cost: 0.3,
+    confidence_threshold: 0.75,
+  })
   const toast = useToast()
-  const [settingsData, setSettingsData] = useState(null)
-  const [isPreview, setIsPreview] = useState(false)
-  const [defaultPriority, setDefaultPriority] = useState('best_overall')
-  const [scoringConfigs, setScoringConfigs] = useState([])
-  const [modelToggles, setModelToggles] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState(null)
-  const [error, setError] = useState(null)
 
-  const loadSettings = useCallback(async () => {
-    setError(null)
+  const loadSettings = async () => {
+    setLoading(true)
     try {
-      const currentHealth = health || (await neurorouteApi.getHealth())
-      if (currentHealth?.database_connected) {
-        const res = await neurorouteApi.getSettings()
-        setSettingsData(res)
-        setDefaultPriority(res.default_priority)
-        setScoringConfigs(res.scoring_configs || [])
-        const toggles = {}
-        ;(res.models || []).forEach((m) => {
-          toggles[m.model_id] = m.is_enabled
+      const res = await neurorouteApi.getSettings()
+      setData(res)
+      const active = (res.policies || []).find((p) => p.is_default) || res.policies?.[0]
+      if (active) {
+        setPolicyForm({
+          priority_name: active.priority_name,
+          weight_capability: active.weight_capability,
+          weight_latency: active.weight_latency,
+          weight_cost: active.weight_cost,
+          confidence_threshold: active.confidence_threshold,
         })
-        setModelToggles(toggles)
-        setIsPreview(false)
-      } else {
-        const [cfgs, mods] = await Promise.all([
-          neurorouteApi.previewScoringConfigs(),
-          neurorouteApi.previewModels(),
-        ])
-        setScoringConfigs(cfgs || [])
-        setSettingsData({ models: mods || [] })
-        const toggles = {}
-        ;(mods || []).forEach((m) => {
-          toggles[m.model_id] = m.is_enabled
-        })
-        setModelToggles(toggles)
-        setIsPreview(true)
       }
     } catch (err) {
-      const msg = extractApiError(err)
-      setError(msg)
-      toast.error('Failed to Load Settings', msg)
+      toast.error('Could not load settings', extractApiError(err))
+    } finally {
+      setLoading(false)
     }
-  }, [health, toast])
+  }
 
   useEffect(() => {
     loadSettings()
-  }, [loadSettings])
+  }, [])
 
-  const handleWeightChange = (priorityName, field, value) => {
-    setScoringConfigs((prev) =>
-      prev.map((cfg) =>
-        cfg.priority_name === priorityName ? { ...cfg, [field]: parseFloat(value) || 0 } : cfg
-      )
+  const handleToggleModel = async (modelId, currentEnabled) => {
+    try {
+      await neurorouteApi.toggleModel(modelId, !currentEnabled)
+      setData((prev) => ({
+        ...prev,
+        models: prev.models.map((m) => (m.model_id === modelId ? { ...m, is_enabled: !currentEnabled } : m)),
+      }))
+      toast.success('Model updated', `${modelId} is now ${!currentEnabled ? 'enabled' : 'disabled'}`)
+    } catch (err) {
+      toast.error('Failed to update model', extractApiError(err))
+    }
+  }
+
+  const handleSelectPreset = (presetName) => {
+    const found = (data?.policies || []).find((p) => p.priority_name === presetName)
+    if (found) {
+      setPolicyForm({
+        priority_name: found.priority_name,
+        weight_capability: found.weight_capability,
+        weight_latency: found.weight_latency,
+        weight_cost: found.weight_cost,
+        confidence_threshold: found.confidence_threshold,
+      })
+    }
+  }
+
+  const handleSavePolicy = async (e) => {
+    e.preventDefault()
+    setSavingPolicy(true)
+    try {
+      const res = await neurorouteApi.updatePolicy(policyForm)
+      toast.success('Routing policy saved', `Default priority: ${res.policy.priority_name}`)
+      await loadSettings()
+    } catch (err) {
+      toast.error('Failed to save policy', extractApiError(err))
+    } finally {
+      setSavingPolicy(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 p-10 text-xs text-text-muted">
+        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+        Loading provider status and mathematical policy...
+      </div>
     )
   }
 
-  const allWeightsValid = scoringConfigs.every((cfg) => {
-    const sum = cfg.weight_suitability + cfg.weight_latency + cfg.weight_cost
-    return Math.abs(sum - 1.0) <= 0.001
-  })
-
-  const handleSave = async () => {
-    if (isPreview) {
-      toast.info('Read-Only Preview', 'Connect Supabase DATABASE_URL in .env to save changes.')
-      return
-    }
-    if (!allWeightsValid) {
-      toast.warning('Invalid Scoring Weights', 'Each priority profile must sum to 1.00.')
-      return
-    }
-    setSaving(true)
-    setError(null)
-    setMessage(null)
-    try {
-      const payload = {
-        default_priority: defaultPriority,
-        scoring_weights: scoringConfigs.map((cfg) => ({
-          priority_name: cfg.priority_name,
-          weight_suitability: cfg.weight_suitability,
-          weight_latency: cfg.weight_latency,
-          weight_cost: cfg.weight_cost,
-          complexity_adjustment_enabled: cfg.complexity_adjustment_enabled,
-        })),
-        model_toggles: Object.entries(modelToggles).map(([model_id, is_enabled]) => ({
-          model_id,
-          is_enabled,
-        })),
-      }
-      const updated = await neurorouteApi.updateSettings(payload)
-      setSettingsData(updated)
-      await refreshHealth()
-      const successMsg = 'Settings saved to Supabase PostgreSQL.'
-      setMessage(successMsg)
-      toast.success('Configuration Saved', successMsg)
-    } catch (err) {
-      const msg = extractApiError(err)
-      setError(msg)
-      toast.error('Save Failed', msg)
-    } finally {
-      setSaving(false)
-    }
-  }
+  const providers = data?.connected_providers || {}
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
-            Backend &amp; Mathematical Policy
+    <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8">
+        <div className="border-b border-border-default pb-4 sm:pb-5">
+          <div className="flex items-center gap-2">
+            <SettingsIcon className="h-5 w-5 text-primary flex-shrink-0" />
+            <h1 className="text-lg sm:text-xl font-semibold text-text-heading">Settings, Providers & Routing Policy</h1>
           </div>
-          <h1 className="text-2xl font-bold text-text-heading tracking-tight">
-            Gemini &amp; Scoring Settings
-          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-text-muted">
+            API keys remain strictly server-side in <code className="font-mono text-xs">backend/.env</code> and are never exposed to the browser.
+          </p>
         </div>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={handleSave}
-          loading={saving}
-          disabled={!allWeightsValid || isPreview}
-        >
-          {!saving && <Save className="w-4 h-4" />}
-          <span>
-            {isPreview ? 'Read-Only Preview (Connect DB to Save)' : saving ? 'Saving...' : 'Save Configuration'}
-          </span>
-        </Button>
-      </div>
 
-      {isPreview && (
-        <div className="rounded border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
-          <strong>Preview Mode:</strong> Showing default scoring presets. Add your Supabase{' '}
-          <code className="font-mono">DATABASE_URL</code> in <code className="font-mono">.env</code>{' '}
-          to persist custom scoring weights and model toggles.
-        </div>
-      )}
-
-      {message && (
-        <div className="rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 flex items-center gap-2 text-xs text-emerald-800">
-          <CheckCircle2 className="w-4 h-4" />
-          <span>{message}</span>
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
-          {error}
-        </div>
-      )}
-
-      {/* Environment & Secrets Safety Status */}
-      <div className="rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-text-heading">
-          <ShieldCheck className="w-4 h-4 text-state-verified" />
-          <span>Backend Connections (Environment Variables Only)</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="p-3.5 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
-            <div>
-              <div className="font-mono text-[10px] uppercase text-text-muted">Google Gemini API</div>
-              <div className="font-semibold text-text-heading mt-0.5">
-                {health?.gemini_analyzer_model || 'gemini-2.5-flash'}
-              </div>
-            </div>
-            <StatusBadge tone={health?.gemini_configured ? 'verified' : 'risk'}>
-              {health?.gemini_configured ? 'Key Loaded' : 'Key Missing'}
-            </StatusBadge>
+        {/* Provider Readiness */}
+        <section className="space-y-3">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+            <KeyRound className="h-3.5 w-3.5 text-primary" />
+            Connected Model Providers (Database: {data?.database_backend})
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              { key: 'google', name: 'Google Gemini', env: 'GEMINI_API_KEY', note: 'Multimodal Vision/Audio + Small/Strong tiers' },
+              { key: 'groq', name: 'Groq Cloud', env: 'GROQ_API_KEY', note: 'Ultra-low latency Llama 3.1 8B & 3.3 70B' },
+              { key: 'openai', name: 'OpenAI (Optional)', env: 'OPENAI_API_KEY', note: 'GPT-4o Mini verifier / medium tier' },
+            ].map((item) => {
+              const ok = Boolean(providers[item.key])
+              return (
+                <div key={item.key} className="rounded-xl border border-border-default bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sm text-text-heading">{item.name}</span>
+                    <StatusBadge tone={ok ? 'verified' : 'risk'}>{ok ? 'Connected' : 'Missing Key'}</StatusBadge>
+                  </div>
+                  <p className="mt-1.5 text-xs text-text-muted">{item.note}</p>
+                  <div className="mt-2 font-mono text-[11px] text-text-body bg-surface-subtle rounded px-2 py-1 border border-border-default">
+                    {item.env}
+                  </div>
+                </div>
+              )
+            })}
           </div>
+        </section>
 
-          <div className="p-3.5 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
-            <div>
-              <div className="font-mono text-[10px] uppercase text-text-muted">Supabase PostgreSQL</div>
-              <div className="font-semibold text-text-heading mt-0.5">Primary Persistence</div>
-            </div>
-            <StatusBadge tone={health?.database_connected ? 'verified' : 'risk'}>
-              {health?.database_connected ? 'Connected' : 'Unconfigured'}
-            </StatusBadge>
-          </div>
-
-          <div className="p-3.5 rounded bg-canvas-bg border border-border-subtle flex items-center justify-between">
-            <div>
-              <div className="font-mono text-[10px] uppercase text-text-muted">Demo Mode</div>
-              <div className="font-semibold text-text-heading mt-0.5">Zero-Quota Exploration</div>
-            </div>
-            <StatusBadge tone={health?.demo_mode_enabled ? 'active' : 'neutral'}>
-              {health?.demo_mode_enabled ? 'Enabled' : 'Disabled'}
-            </StatusBadge>
-          </div>
-        </div>
-        <p className="text-[11px] text-text-muted">
-          Secrets (<code className="font-mono">GEMINI_API_KEY</code>,{' '}
-          <code className="font-mono">DATABASE_URL</code>) are configured exclusively in the backend{' '}
-          <code className="font-mono">.env</code> file and are never exposed to the browser.
-        </p>
-      </div>
-
-      {/* Scoring Weight Profiles */}
-      <div className="rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-text-heading">
-              Priority Scoring Weight Profiles
-            </h2>
-            <p className="text-xs text-text-muted">
-              Each profile&apos;s weights (<code className="font-mono">Suitability + Latency + Cost</code>) must add up to{' '}
-              <code className="font-mono">1.00</code>.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-text-muted">Default Priority:</span>
-            <select
-              value={defaultPriority}
-              onChange={(e) => setDefaultPriority(e.target.value)}
-              className="rounded border border-border-strong bg-white px-2.5 py-1 text-xs font-medium"
-            >
-              {scoringConfigs.map((c) => (
-                <option key={c.priority_name} value={c.priority_name}>
-                  {c.priority_name}
-                </option>
+        {/* Scoring Policy Form */}
+        <section className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-text-heading">Default Mathematical Routing Policy</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {(data?.policies || []).map((p) => (
+                <button
+                  key={p.priority_name}
+                  type="button"
+                  onClick={() => handleSelectPreset(p.priority_name)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium border transition-colors ${
+                    policyForm.priority_name === p.priority_name
+                      ? 'bg-sky-50 text-primary border-sky-300'
+                      : 'bg-surface-subtle text-text-body border-border-default hover:bg-slate-100'
+                  }`}
+                >
+                  {p.priority_name}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {scoringConfigs.map((cfg) => {
-            const sum = cfg.weight_suitability + cfg.weight_latency + cfg.weight_cost
-            const ok = Math.abs(sum - 1.0) <= 0.001
-            return (
+          <form onSubmit={handleSavePolicy} className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 items-end">
+            <div>
+              <label className="block text-xs font-medium text-text-muted mb-1">Capability Weight</label>
+              <input
+                type="number"
+                step="0.05"
+                min="0"
+                max="1"
+                value={policyForm.weight_capability}
+                onChange={(e) => setPolicyForm({ ...policyForm, weight_capability: Number(e.target.value) })}
+                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-muted mb-1">Latency Weight</label>
+              <input
+                type="number"
+                step="0.05"
+                min="0"
+                max="1"
+                value={policyForm.weight_latency}
+                onChange={(e) => setPolicyForm({ ...policyForm, weight_latency: Number(e.target.value) })}
+                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-muted mb-1">Cost Weight</label>
+              <input
+                type="number"
+                step="0.05"
+                min="0"
+                max="1"
+                value={policyForm.weight_cost}
+                onChange={(e) => setPolicyForm({ ...policyForm, weight_cost: Number(e.target.value) })}
+                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-muted mb-1">Confidence Threshold</label>
+              <input
+                type="number"
+                step="0.05"
+                min="0.3"
+                max="0.98"
+                value={policyForm.confidence_threshold}
+                onChange={(e) => setPolicyForm({ ...policyForm, confidence_threshold: Number(e.target.value) })}
+                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-4 flex justify-end">
+              <Button type="submit" loading={savingPolicy} className="w-full sm:w-auto">
+                <Save className="h-4 w-4" />
+                Save Default Policy
+              </Button>
+            </div>
+          </form>
+        </section>
+
+        {/* Model Pool Table */}
+        <section className="space-y-3">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-text-muted">Active Model Pool</h2>
+
+          {/* Mobile Model Cards */}
+          <div className="space-y-3 md:hidden">
+            {(data?.models || []).map((m) => (
               <div
-                key={cfg.priority_name}
-                className="p-4 rounded border border-border-subtle bg-canvas-bg space-y-2.5"
+                key={`mobile-${m.model_id}`}
+                className="rounded-xl border border-border-default bg-white p-3.5 shadow-sm space-y-2.5 text-xs"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold uppercase text-text-heading">
-                    {cfg.priority_name}
-                  </span>
-                  <span
-                    className={`font-mono text-[11px] font-bold ${
-                      ok ? 'text-state-verified' : 'text-state-breach'
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-text-heading truncate">{m.display_name}</div>
+                    <div className="font-mono text-[10px] text-text-muted truncate">
+                      {m.provider} • {m.model_id}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleModel(m.model_id, m.is_enabled)}
+                    className={`flex-shrink-0 rounded-md px-2.5 py-1 font-mono text-[11px] border transition-colors ${
+                      m.is_enabled
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                     }`}
                   >
-                    Sum = {sum.toFixed(2)} {ok ? '✓' : '(Invalid)'}
-                  </span>
+                    {m.is_enabled ? 'Enabled' : 'Disabled'}
+                  </button>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  {[
-                    { key: 'weight_suitability', label: 'Suitability' },
-                    { key: 'weight_latency', label: 'Latency' },
-                    { key: 'weight_cost', label: 'Cost' },
-                  ].map(({ key, label }) => (
-                    <div key={key}>
-                      <label className="block text-[10px] font-mono text-text-muted mb-1">
-                        {label}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.05"
-                        min="0"
-                        max="1"
-                        value={cfg[key]}
-                        onChange={(e) => handleWeightChange(cfg.priority_name, key, e.target.value)}
-                        className="w-full rounded border border-border-strong bg-white px-2 py-1 font-mono text-xs"
-                      />
+                <div className="text-[11px] text-text-muted">
+                  Tier: <span className="font-mono text-text-heading">{m.tier}</span> • Modalities: Text
+                  {m.supports_vision ? ', Vision' : ''}
+                  {m.supports_audio ? ', Audio' : ''}
+                  {m.supports_coding ? ', Code' : ''}
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border-default/70 font-mono text-[11px] tabular-nums">
+                  <div>
+                    <div className="text-[10px] text-text-muted">Cap</div>
+                    <div className="text-text-heading font-medium">{m.capability_score}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-text-muted">TTFT</div>
+                    <div className="text-text-heading font-medium">{m.typical_ttft_ms} ms</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-text-muted">Price/1M</div>
+                    <div className="text-text-heading font-medium">
+                      ${m.input_cost_per_1m_usd}/${m.output_cost_per_1m_usd}
                     </div>
-                  ))}
+                  </div>
                 </div>
               </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Catalogue Model Toggles */}
-      {settingsData?.models?.length > 0 && (
-        <div className="rounded-lg bg-white border border-border-subtle p-5 shadow-sm space-y-3">
-          <h2 className="text-sm font-semibold text-text-heading">
-            Enabled Models in Gemini Evaluation Catalogue
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {settingsData.models.map((m) => (
-              <label
-                key={m.model_id}
-                className="flex items-center justify-between p-3 rounded border border-border-subtle bg-canvas-bg cursor-pointer text-xs"
-              >
-                <div>
-                  <div className="font-semibold text-text-heading">{m.display_name}</div>
-                  <div className="font-mono text-[10px] text-text-muted">{m.provider_name}</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={Boolean(modelToggles[m.model_id])}
-                  onChange={(e) =>
-                    setModelToggles((prev) => ({ ...prev, [m.model_id]: e.target.checked }))
-                  }
-                  className="rounded border-border-strong text-primary"
-                />
-              </label>
             ))}
           </div>
-        </div>
-      )}
+
+          {/* Desktop Model Table */}
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-border-default bg-white shadow-sm">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-surface-subtle font-mono text-[10px] uppercase text-text-muted border-b border-border-default">
+                <tr>
+                  <th className="px-4 py-3">Model</th>
+                  <th className="px-4 py-3">Tier</th>
+                  <th className="px-4 py-3">Modalities</th>
+                  <th className="px-4 py-3">Capability (Offset)</th>
+                  <th className="px-4 py-3">Feedback / Esc</th>
+                  <th className="px-4 py-3">Est. TTFT</th>
+                  <th className="px-4 py-3">Price / 1M (In / Out)</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-default">
+                {(data?.models || []).map((m) => (
+                  <tr key={m.model_id}>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-text-heading">{m.display_name}</div>
+                      <div className="font-mono text-[10px] text-text-muted">
+                        {m.provider} • {m.model_id}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono">{m.tier}</td>
+                    <td className="px-4 py-3 text-[11px] text-text-muted">
+                      Text
+                      {m.supports_vision ? ', Vision' : ''}
+                      {m.supports_audio ? ', Audio' : ''}
+                      {m.supports_coding ? ', Code' : ''}
+                    </td>
+                    <td className="px-4 py-3 font-mono tabular-nums">
+                      {m.capability_score}
+                      {m.adaptive_score_offset !== 0 && (
+                        <span
+                          className={`ml-1.5 text-[10px] font-semibold ${
+                            m.adaptive_score_offset > 0 ? 'text-emerald-700' : 'text-rose-700'
+                          }`}
+                        >
+                          ({m.adaptive_score_offset > 0 ? '+' : ''}
+                          {m.adaptive_score_offset})
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-text-muted tabular-nums">
+                      +{m.positive_feedback_count || 0} / -{m.negative_feedback_count || 0} ({m.escalation_count || 0} esc)
+                    </td>
+                    <td className="px-4 py-3 font-mono tabular-nums">{m.typical_ttft_ms} ms</td>
+                    <td className="px-4 py-3 font-mono tabular-nums">
+                      ${m.input_cost_per_1m_usd} / ${m.output_cost_per_1m_usd}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleModel(m.model_id, m.is_enabled)}
+                        className={`rounded-md px-2.5 py-1 font-mono text-[11px] border transition-colors ${
+                          m.is_enabled
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                        }`}
+                      >
+                        {m.is_enabled ? 'Enabled' : 'Disabled'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
   )
 }

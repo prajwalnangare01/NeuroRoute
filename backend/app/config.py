@@ -1,8 +1,8 @@
-"""Application configuration loaded exclusively from backend environment variables."""
+"""Application configuration loaded from backend environment variables."""
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,7 +13,7 @@ ENV_FILE = ROOT_DIR / ".env"
 
 
 class Settings(BaseSettings):
-    """Typed backend configuration. Secrets are never exposed to the frontend."""
+    """Typed backend settings. API keys never leave the backend."""
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE) if ENV_FILE.exists() else None,
@@ -21,8 +21,8 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "NeuroRoute API"
-    app_version: str = "1.0.0"
+    app_name: str = "NeuroRoute"
+    app_version: str = "2.0.0"
     app_env: str = "development"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
@@ -31,40 +31,64 @@ class Settings(BaseSettings):
         alias="CORS_ORIGINS",
     )
 
-    # Supabase PostgreSQL connection string
+    # Supabase PostgreSQL in production; local SQLite fallback when unset in dev
     database_url: str = Field(default="", alias="DATABASE_URL")
 
-    # Google Gemini API (the only external AI provider)
+    # Google Gemini (Free tier via Google AI Studio)
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
-    gemini_analyzer_model: str = Field(
-        default="gemini-3.5-flash-lite",
-        alias="GEMINI_ANALYZER_MODEL",
-    )
-    gemini_timeout_seconds: float = Field(default=20.0, alias="GEMINI_TIMEOUT_SECONDS")
-    gemini_max_retries: int = Field(default=2, alias="GEMINI_MAX_RETRIES")
+    gemini_fast_model: str = Field(default="gemini-3.5-flash-lite", alias="GEMINI_FAST_MODEL")
+    gemini_strong_model: str = Field(default="gemini-3.5-flash", alias="GEMINI_STRONG_MODEL")
 
-    # Safety & Demo Mode
-    max_query_chars: int = Field(default=12000, alias="MAX_QUERY_CHARS")
-    demo_mode_enabled: bool = Field(default=True, alias="DEMO_MODE_ENABLED")
+    # Groq Cloud (Free tier — fast open-weights models verified on Groq)
+    groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
+    groq_small_model: str = Field(default="allam-2-7b", alias="GROQ_SMALL_MODEL")
+    groq_medium_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_MEDIUM_MODEL")
+    groq_large_model: str = Field(default="openai/gpt-oss-120b", alias="GROQ_LARGE_MODEL")
+
+    # Optional OpenAI provider
+    openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    openai_model: str = Field(default="gpt-4o-mini", alias="OPENAI_MODEL")
+
+    # Inference & Safety Limits
+    provider_timeout_seconds: float = Field(default=30.0, alias="PROVIDER_TIMEOUT_SECONDS")
+    max_query_chars: int = Field(default=20000, alias="MAX_QUERY_CHARS")
+    max_upload_bytes: int = Field(default=5_242_880, alias="MAX_UPLOAD_BYTES")
+    confidence_escalation_threshold: float = Field(
+        default=0.75, alias="CONFIDENCE_ESCALATION_THRESHOLD"
+    )
+    default_execution_budget_usd: float = Field(
+        default=0.02, alias="DEFAULT_EXECUTION_BUDGET_USD"
+    )
+
+    @property
+    def effective_database_url(self) -> str:
+        url = self.database_url.strip()
+        if url:
+            return url
+        return f"sqlite:///{(ROOT_DIR / 'backend' / 'neuroroute_local.db').as_posix()}"
+
+    @property
+    def database_backend(self) -> str:
+        url = self.effective_database_url
+        if url.startswith("postgresql"):
+            return "supabase_postgresql"
+        if url.startswith("sqlite"):
+            return "local_sqlite"
+        return "other"
 
     @property
     def cors_origins(self) -> List[str]:
-        """Parse comma-separated CORS origins cleanly."""
         return [o.strip() for o in self.cors_origins_raw.split(",") if o.strip()]
 
     @property
-    def is_database_configured(self) -> bool:
-        """Return True when a PostgreSQL DATABASE_URL is provided."""
-        url = self.database_url.strip()
-        return url.startswith("postgresql")
-
-    @property
-    def is_gemini_configured(self) -> bool:
-        """Return True when GEMINI_API_KEY is present."""
-        return bool(self.gemini_api_key.strip())
+    def connected_providers(self) -> Dict[str, bool]:
+        return {
+            "google": bool(self.gemini_api_key.strip()),
+            "groq": bool(self.groq_api_key.strip()),
+            "openai": bool(self.openai_api_key.strip()),
+        }
 
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Return cached settings instance."""
     return Settings()

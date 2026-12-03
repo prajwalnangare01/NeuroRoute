@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for NeuroRoute (verified factual catalogue + separate Gemini predictions)."""
+"""Clean SQLAlchemy ORM schema for NeuroRoute adaptive inference, chat, RAG, and benchmarks."""
 
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -12,7 +12,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,220 +19,177 @@ from app.database.session import Base
 
 
 def utcnow() -> datetime:
-    """Return timezone-aware UTC timestamp."""
     return datetime.now(timezone.utc)
 
 
-class ModelCatalogueEntry(Base):
-    """Factual model catalogue with verified official pricing, benchmarks, TTFT, and provenance."""
+class ChatSession(Base):
+    """A ChatGPT-style conversation thread."""
 
-    __tablename__ = "model_catalogue"
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_uid: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), default="New Chat", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    messages: Mapped[List["ChatMessage"]] = relationship(
+        "ChatMessage",
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="ChatMessage.created_at, ChatMessage.id",
+    )
+
+
+class ChatMessage(Base):
+    """Individual user or assistant turn with full adaptive execution trace and model attribution."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("chat_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # user | assistant
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    attachments: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+
+    # Model attribution & adaptive inference telemetry (populated for assistant messages)
+    model_used: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    provider_used: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    tier_used: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)  # small | medium | large
+    escalated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    escalated_from_model: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    early_stopped: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    complexity_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    confidence_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    latency_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    input_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    cost_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+    # Complete dynamic graph, executed vs pruned nodes, RAG hits, tool outputs, and math scores
+    route_trace: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    user_feedback: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # 1 (helpful) | -1 (unhelpful) | None
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    session: Mapped["ChatSession"] = relationship("ChatSession", back_populates="messages")
+
+
+class KnowledgeDocument(Base):
+    """Document stored in NeuroRoute's RAG knowledge base."""
+
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    doc_uid: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(80), default="text/plain", nullable=False)
+    char_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_builtin_sample: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    chunks: Mapped[List["KnowledgeChunk"]] = relationship(
+        "KnowledgeChunk", back_populates="document", cascade="all, delete-orphan"
+    )
+
+
+class KnowledgeChunk(Base):
+    """Chunked text block for BM25/TF-IDF retrieval."""
+
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("knowledge_documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    text_content: Mapped[str] = mapped_column(Text, nullable=False)
+
+    document: Mapped["KnowledgeDocument"] = relationship("KnowledgeDocument", back_populates="chunks")
+
+
+class ModelSpec(Base):
+    """Executable model tier configuration and official pricing."""
+
+    __tablename__ = "model_specs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     model_id: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
     display_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    provider_name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    family: Mapped[str] = mapped_column(String(80), nullable=False)
-    status: Mapped[str] = mapped_column(String(30), default="active", nullable=False)  # active | deprecated
-    replacement_model_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
-
-    context_window: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    max_output_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    supported_modalities: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
-
-    # Compatibility booleans (never assumed)
-    supports_text_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    supports_text_out: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    supports_image_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    supports_audio_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    supports_audio_out: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    supports_video_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    provider: Mapped[str] = mapped_column(String(50), nullable=False)  # google | groq | openai
+    tier: Mapped[str] = mapped_column(String(30), nullable=False)  # small | medium | large
+    supports_vision: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    supports_audio: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     supports_coding: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     supports_reasoning: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    compatibility_source_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
-    compatibility_verified_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-
-    # Official API pricing (nullable when unavailable; never fabricated)
-    input_cost_per_1m_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    output_cost_per_1m_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    pricing_currency: Mapped[str] = mapped_column(String(10), default="USD", nullable=False)
-    caching_pricing_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    long_context_pricing_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    calculated_standard_cost_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    pricing_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
-    pricing_source: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
-    pricing_updated_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-
-    # Independently measured benchmark data (never conflated with Gemini estimates)
-    benchmark_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
-    benchmark_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    benchmark_score_min: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    benchmark_score_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    benchmark_methodology: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    benchmark_source_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
-    benchmark_verified_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-
-    # Independently measured TTFT latency data
-    ttft_seconds: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    ttft_min_seconds: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    ttft_max_seconds: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    ttft_conditions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    ttft_reasoning_effort: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
-    ttft_source_url: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
-    ttft_verified_at: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-
-    data_provenance: Mapped[str] = mapped_column(
-        String(80), default="verified_official_and_independent", nullable=False
-    )
-    reference_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    input_cost_per_1m_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    output_cost_per_1m_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    typical_ttft_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    capability_score: Mapped[float] = mapped_column(Float, nullable=False)  # 0-100 baseline capability
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
-    )
-
-    capabilities: Mapped[List["ModelCapability"]] = relationship(
-        "ModelCapability", back_populates="model", cascade="all, delete-orphan"
-    )
+    total_runs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    escalation_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    positive_feedback_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    negative_feedback_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    adaptive_score_offset: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
 
-class ModelCapability(Base):
-    """Capability tags attached to each model in the reference catalogue."""
+class ScoringPolicy(Base):
+    """Configurable priority weights for mathematical model selection."""
 
-    __tablename__ = "model_capabilities"
-    __table_args__ = (UniqueConstraint("catalogue_entry_id", "capability", name="uq_catalogue_capability"),)
+    __tablename__ = "scoring_policies"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    catalogue_entry_id: Mapped[int] = mapped_column(
-        ForeignKey("model_catalogue.id", ondelete="CASCADE"), nullable=False
-    )
-    capability: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    supported: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-
-    model: Mapped["ModelCatalogueEntry"] = relationship("ModelCatalogueEntry", back_populates="capabilities")
-
-
-class ScoringConfig(Base):
-    """Configurable priority weight profiles summing to 1.0 for the mathematical engine."""
-
-    __tablename__ = "scoring_configurations"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    priority_name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
-    weight_suitability: Mapped[float] = mapped_column(Float, nullable=False)
+    priority_name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    weight_capability: Mapped[float] = mapped_column(Float, nullable=False)
     weight_latency: Mapped[float] = mapped_column(Float, nullable=False)
     weight_cost: Mapped[float] = mapped_column(Float, nullable=False)
-    complexity_adjustment_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    confidence_threshold: Mapped[float] = mapped_column(Float, default=0.75, nullable=False)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
-    )
 
 
-class QueryEvaluation(Base):
-    """Persisted evaluation containing Gemini predictions, math recommendation, and reproducible snapshots."""
+class BenchmarkRun(Base):
+    """Fixed Heavy Pipeline vs. Adaptive NeuroRoute benchmark comparison run."""
 
-    __tablename__ = "query_evaluations"
+    __tablename__ = "benchmark_runs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    evaluation_uid: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
-    idempotency_key: Mapped[Optional[str]] = mapped_column(String(100), unique=True, nullable=True)
-    query_text: Mapped[str] = mapped_column(Text, nullable=False)
-    priority_mode: Mapped[str] = mapped_column(String(50), default="best_overall", nullable=False)
-
-    analyzer_source: Mapped[str] = mapped_column(String(40), nullable=False)
-    analyzer_model: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    is_sample_data: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-
-    category: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    subcategory: Mapped[str] = mapped_column(String(100), nullable=False)
-    difficulty: Mapped[str] = mapped_column(String(30), nullable=False)
-    complexity_score: Mapped[float] = mapped_column(Float, nullable=False)
-    required_capabilities: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
-    reasoning_requirements: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
-    confidence_or_uncertainty: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-
-    gemini_latency_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    gemini_input_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    gemini_output_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    raw_gemini_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
-
-    # Immutable snapshots for reproducibility even if catalogue/weights change later
-    catalogue_snapshot: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
-    scoring_weights_snapshot: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
-
-    recommended_model_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True, index=True)
-    recommended_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    recommendation_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
-
-    predictions: Mapped[List["ModelPrediction"]] = relationship(
-        "ModelPrediction", back_populates="evaluation", cascade="all, delete-orphan", order_by="ModelPrediction.rank"
-    )
-    route_steps: Mapped[List["EvaluationRouteStep"]] = relationship(
-        "EvaluationRouteStep",
-        back_populates="evaluation",
-        cascade="all, delete-orphan",
-        order_by="EvaluationRouteStep.step_order",
-    )
-
-
-class ModelPrediction(Base):
-    """Gemini predicted ranges + Python math score + evidence-derived confidence."""
-
-    __tablename__ = "model_predictions"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    query_evaluation_id: Mapped[int] = mapped_column(
-        ForeignKey("query_evaluations.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    model_id: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
-    provider_name: Mapped[str] = mapped_column(String(80), nullable=False)
-
-    suitability_min: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    suitability_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    predicted_latency_min_s: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    predicted_latency_max_s: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    estimated_cost_min: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    estimated_cost_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    currency: Mapped[str] = mapped_column(String(10), default="USD", nullable=False)
-    prediction_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-
-    # Evidence-derived confidence & calibration status
-    prediction_confidence: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-    confidence_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    calibration_status: Mapped[str] = mapped_column(String(40), default="calibrated", nullable=False)
-    calibration_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-
-    is_compatible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    missing_fields: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
-    normalized_suitability: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    normalized_latency: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    normalized_cost: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    weights_used: Mapped[Dict[str, float]] = mapped_column(JSON, default=dict, nullable=False)
-    weighted_contributions: Mapped[Dict[str, float]] = mapped_column(JSON, default=dict, nullable=False)
-    final_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-
-    evaluation: Mapped["QueryEvaluation"] = relationship("QueryEvaluation", back_populates="predictions")
-
-
-class EvaluationRouteStep(Base):
-    """5-stage pipeline trace: User Query -> Gemini Analysis -> Math Engine -> Ranking -> Recommendation."""
-
-    __tablename__ = "evaluation_route_steps"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    query_evaluation_id: Mapped[int] = mapped_column(
-        ForeignKey("query_evaluations.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    step_order: Mapped[int] = mapped_column(Integer, nullable=False)
-    step_key: Mapped[str] = mapped_column(String(60), nullable=False)
-    step_label: Mapped[str] = mapped_column(String(120), nullable=False)
-    status: Mapped[str] = mapped_column(String(30), nullable=False)
-    duration_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    details: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    run_uid: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    mode: Mapped[str] = mapped_column(String(40), nullable=False)  # live | simulated_offline
+    total_cases: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    summary: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    evaluation: Mapped["QueryEvaluation"] = relationship("QueryEvaluation", back_populates="route_steps")
+    results: Mapped[List["BenchmarkResult"]] = relationship(
+        "BenchmarkResult", back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class BenchmarkResult(Base):
+    """Per-case measured comparison between Fixed Pipeline and Adaptive NeuroRoute."""
+
+    __tablename__ = "benchmark_results"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(
+        ForeignKey("benchmark_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    case_id: Mapped[str] = mapped_column(String(60), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(30), nullable=False)
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    pipeline: Mapped[str] = mapped_column(String(30), nullable=False)  # fixed | adaptive
+    model_used: Mapped[str] = mapped_column(String(120), nullable=False)
+    components_executed: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    escalated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    latency_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    tokens_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    run: Mapped["BenchmarkRun"] = relationship("BenchmarkRun", back_populates="results")

@@ -1,9 +1,8 @@
-"""Supabase PostgreSQL engine, session management, and health checks."""
+"""SQLAlchemy engine and session management supporting Supabase PostgreSQL + local dev fallback."""
 
 from typing import Generator, Optional, Tuple
 
-from fastapi import HTTPException
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -12,7 +11,7 @@ from app.config import get_settings
 
 
 class Base(DeclarativeBase):
-    """Base declarative class for all NeuroRoute ORM models."""
+    """Base declarative class for NeuroRoute ORM models."""
 
 
 _engine: Optional[Engine] = None
@@ -20,24 +19,18 @@ _SessionLocal: Optional[sessionmaker[Session]] = None
 
 
 def build_engine(database_url: Optional[str] = None) -> Engine:
-    """Create a SQLAlchemy engine configured for Supabase PostgreSQL."""
-    url = (database_url or get_settings().database_url).strip()
-    if not url:
-        raise RuntimeError("DATABASE_URL is not configured. Set a Supabase PostgreSQL URI in .env.")
-    if not url.startswith("postgresql"):
-        raise ValueError("Only Supabase PostgreSQL DATABASE_URL values are supported.")
-
-    return create_engine(
-        url,
-        pool_pre_ping=True,
-        pool_size=5,
-        max_overflow=10,
-        future=True,
-    )
+    url = (database_url or get_settings().effective_database_url).strip()
+    connect_args = {}
+    kwargs: dict = {"pool_pre_ping": True, "future": True}
+    if url.startswith("sqlite"):
+        connect_args["check_same_thread"] = False
+    else:
+        kwargs["pool_size"] = 5
+        kwargs["max_overflow"] = 10
+    return create_engine(url, connect_args=connect_args, **kwargs)
 
 
 def get_engine() -> Engine:
-    """Return the singleton PostgreSQL engine."""
     global _engine
     if _engine is None:
         _engine = build_engine()
@@ -45,7 +38,6 @@ def get_engine() -> Engine:
 
 
 def SessionLocal() -> Session:
-    """Create a new database session bound to the current PostgreSQL engine."""
     global _SessionLocal
     if _SessionLocal is None:
         _SessionLocal = sessionmaker(
@@ -58,7 +50,6 @@ def SessionLocal() -> Session:
 
 
 def reset_engine(database_url: Optional[str] = None) -> None:
-    """Dispose existing engine and rebind (used in tests or config reloads)."""
     global _engine, _SessionLocal
     if _engine is not None:
         _engine.dispose()
@@ -66,25 +57,42 @@ def reset_engine(database_url: Optional[str] = None) -> None:
     _SessionLocal = None
 
 
+def _ensure_additive_columns(engine) -> None:
+    """Safely add new schema columns on pre-existing SQLite/PostgreSQL tables without dropping data."""
+    inspector = inspect(engine)
+    table_names = set(inspector.get_table_names())
+    migrations = {
+        "chat_messages": [
+            ("user_feedback", "INTEGER"),
+        ],
+        "model_specs": [
+            ("total_runs", "INTEGER NOT NULL DEFAULT 0"),
+            ("escalation_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("positive_feedback_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("negative_feedback_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("adaptive_score_offset", "FLOAT NOT NULL DEFAULT 0.0"),
+        ],
+    }
+    with engine.begin() as conn:
+        for table, cols in migrations.items():
+            if table not in table_names:
+                continue
+            existing_cols = {c["name"] for c in inspector.get_columns(table)}
+            for col_name, col_ddl in cols:
+                if col_name not in existing_cols:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_ddl}"))
+
+
 def init_db() -> None:
-    """Create all PostgreSQL tables and apply non-destructive column migrations."""
-    from app.database import models  # noqa: F401 - register ORM metadata
-    from app.database.migrations import apply_safe_migrations
+    from app.database import models  # noqa: F401
 
     engine = get_engine()
     Base.metadata.create_all(bind=engine)
-    apply_safe_migrations(engine)
+    _ensure_additive_columns(engine)
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency yielding a Supabase PostgreSQL session safely."""
-    try:
-        db = SessionLocal()
-    except (RuntimeError, ValueError, SQLAlchemyError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Supabase PostgreSQL unavailable: {exc}",
-        ) from exc
+    db = SessionLocal()
     try:
         yield db
     finally:
@@ -92,16 +100,11 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def check_database_health() -> Tuple[bool, Optional[str]]:
-    """Verify Supabase PostgreSQL connectivity without crashing on outage."""
-    settings = get_settings()
-    if not settings.database_url.strip():
-        return False, "DATABASE_URL is not configured"
     try:
-        engine = get_engine()
-        with engine.connect() as conn:
+        with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
         return True, None
-    except (RuntimeError, ValueError) as exc:
-        return False, str(exc)
     except SQLAlchemyError as exc:
+        return False, str(exc.__class__.__name__)
+    except Exception as exc:
         return False, str(exc.__class__.__name__)

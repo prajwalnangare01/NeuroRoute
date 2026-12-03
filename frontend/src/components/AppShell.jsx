@@ -1,303 +1,245 @@
-import React, { useEffect, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import React, { useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
+  Activity,
   BookOpen,
-  Calculator,
-  GitBranch,
-  History,
-  LayoutDashboard,
   Menu,
-  Play,
-  Scale,
-  Search,
+  MessageSquare,
+  Plus,
   Settings,
-  Sparkles,
+  Trash2,
   X,
 } from 'lucide-react'
-import { useEvaluation } from '../context/EvaluationContext'
-import { Button } from './Button'
-import { StatusBadge } from './StatusBadge'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Overview Dashboard', icon: LayoutDashboard },
-  { to: '/playground', label: 'AI Playground', icon: Sparkles, badge: 'Interactive' },
-  { to: '/comparison', label: 'Model Comparison', icon: Scale },
-  { to: '/decision-visualizer', label: 'Decision Visualizer', icon: Calculator },
-  { to: '/route-visualizer', label: 'Route Visualizer', icon: GitBranch },
-  { to: '/history', label: 'Query History', icon: History },
-  { to: '/catalogue', label: 'Model Catalogue', icon: BookOpen },
-  { to: '/settings', label: 'Settings', icon: Settings },
+const UTILITY_NAV = [
+  { to: '/knowledge', label: 'Knowledge Base', icon: BookOpen },
+  { to: '/benchmarks', label: 'Benchmarks', icon: Activity },
+  { to: '/settings', label: 'Settings & Models', icon: Settings },
 ]
 
-export function AppShell({ children }) {
-  const { health, activeEvaluation } = useEvaluation()
-  const navigate = useNavigate()
+export function AppShell({
+  sessions = [],
+  activeSessionUid = null,
+  health = null,
+  onNewChat,
+  onDeleteSession,
+  children,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [quickOpen, setQuickOpen] = useState(false)
-  const [quickQuery, setQuickQuery] = useState('')
+  const navigate = useNavigate()
+  const location = useLocation()
 
-  const dbOk = Boolean(health?.database_connected)
-  const geminiOk = Boolean(health?.gemini_configured)
+  const handleNewChat = () => {
+    setMobileOpen(false)
+    if (onNewChat) onNewChat()
+    navigate('/')
+  }
 
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setQuickOpen((prev) => !prev)
-      }
-      if (e.key === 'Escape') setQuickOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  const handleSelectSession = (uid) => {
+    setMobileOpen(false)
+    navigate(`/chat/${uid}`)
+  }
 
-  const filteredNav = NAV_ITEMS.filter((item) =>
-    item.label.toLowerCase().includes(quickQuery.toLowerCase())
+  const providers = health?.connected_providers || {}
+  const liveCount = Object.values(providers).filter(Boolean).length
+
+  const SidebarContent = (
+    <div className="flex h-full flex-col bg-white border-r border-border-default">
+      {/* Brand header */}
+      <div className="flex items-center justify-between px-4 py-3.5 border-b border-border-default">
+        <button
+          type="button"
+          onClick={handleNewChat}
+          className="flex items-center gap-2.5 text-left focus:outline-none"
+        >
+          <img
+            src="/logo.png"
+            alt="NeuroRoute logo"
+            className="h-8 w-8 rounded-lg object-contain border border-border-default bg-surface-subtle p-0.5"
+          />
+          <div>
+            <div className="text-sm font-semibold tracking-tight text-text-heading leading-tight">
+              NeuroRoute
+            </div>
+            <div className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
+              Adaptive Inference
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          className="rounded-md p-1 text-text-muted hover:bg-surface-subtle md:hidden"
+          aria-label="Close sidebar"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* New Chat button */}
+      <div className="p-3">
+        <button
+          type="button"
+          onClick={handleNewChat}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-primary-hover active:scale-[0.99] transition-all"
+        >
+          <Plus className="h-4 w-4" />
+          New Chat
+        </button>
+      </div>
+
+      {/* Conversation History */}
+      <div className="flex-1 overflow-y-auto px-2.5 pb-3">
+        <div className="px-2 pb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-muted">
+          Conversations
+        </div>
+        {sessions.length === 0 ? (
+          <div className="px-2 py-4 text-xs text-text-muted">
+            No conversations yet. Send a prompt to begin adaptive routing.
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {sessions.map((sess) => {
+              const isActive =
+                activeSessionUid === sess.session_uid &&
+                (location.pathname === '/' || location.pathname.startsWith('/chat'))
+              return (
+                <div
+                  key={sess.session_uid}
+                  className={`group flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-sky-50 text-primary font-medium border border-sky-200'
+                      : 'text-text-body hover:bg-surface-subtle border border-transparent'
+                  }`}
+                  onClick={() => handleSelectSession(sess.session_uid)}
+                >
+                  <MessageSquare className="h-3.5 w-3.5 flex-shrink-0 opacity-70" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">{sess.title || 'New Chat'}</div>
+                    {sess.last_model_used && (
+                      <div className="truncate font-mono text-[10px] text-text-muted">
+                        {sess.last_model_used}
+                      </div>
+                    )}
+                  </div>
+                  {onDeleteSession && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onDeleteSession(sess.session_uid)
+                      }}
+                      title="Delete conversation"
+                      aria-label="Delete conversation"
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 rounded p-1.5 md:p-1 text-text-muted hover:text-state-breach hover:bg-rose-50 transition-all"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 md:h-3 md:w-3" />
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Utility Navigation */}
+      <div className="border-t border-border-default p-2.5 space-y-1">
+        {UTILITY_NAV.map((item) => {
+          const Icon = item.icon
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                  isActive
+                    ? 'bg-sky-50 text-primary border border-sky-200'
+                    : 'text-text-body hover:bg-surface-subtle border border-transparent'
+                }`
+              }
+            >
+              <Icon className="h-4 w-4 flex-shrink-0" />
+              <span>{item.label}</span>
+            </NavLink>
+          )
+        })}
+
+        {/* Live telemetry pill */}
+        <div className="mt-2 rounded-lg border border-border-default bg-surface-subtle px-2.5 py-2">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-mono uppercase tracking-wider text-text-muted">Providers</span>
+            <span className={`font-medium ${liveCount > 0 ? 'text-state-verified' : 'text-state-risk'}`}>
+              {liveCount > 0 ? `${liveCount} Live` : 'Needs API Key'}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-text-muted">
+            <span>DB: {health?.database_backend || 'connecting...'}</span>
+            <span>{health?.enabled_model_count ?? 0} models</span>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 
   return (
-    <div className="min-h-screen bg-canvas-bg text-text-body">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-canvas text-text-body">
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:block md:w-64 md:flex-shrink-0 h-full">{SidebarContent}</aside>
+
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/30 z-40 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-      {/* Quick Inspect Command Modal (⌘K) */}
-      {quickOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-[1px] flex items-start justify-center pt-24 px-4"
-          onClick={() => setQuickOpen(false)}
-        >
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div className="w-72 max-w-[82vw] h-full shadow-2xl overscroll-contain">{SidebarContent}</div>
           <div
-            className="w-full max-w-lg rounded-xl bg-white border border-border-strong shadow-xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-border-subtle">
-              <Search className="w-4 h-4 text-text-muted" />
-              <input
-                autoFocus
-                type="text"
-                value={quickQuery}
-                onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder="Jump to page or inspector..."
-                className="w-full text-sm text-text-heading focus:outline-none"
-              />
-              <kbd className="px-1.5 py-0.5 rounded bg-surface-subtle text-[10px] font-mono text-text-muted">
-                ESC
-              </kbd>
-            </div>
-            <div className="p-2 max-h-72 overflow-y-auto divide-y divide-border-subtle/50">
-              {filteredNav.map(({ to, label, icon: Icon }) => (
-                <button
-                  key={to}
-                  type="button"
-                  onClick={() => {
-                    navigate(to)
-                    setQuickOpen(false)
-                    setQuickQuery('')
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-md hover:bg-sky-50/80 text-left text-xs font-medium text-text-heading transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4 text-primary" />
-                    {label}
-                  </span>
-                  <span className="font-mono text-[10px] text-text-muted">{to}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+            className="flex-1 bg-slate-900/35 backdrop-blur-[1px]"
+            onClick={() => setMobileOpen(false)}
+          />
         </div>
       )}
 
-      {/* Fixed Sidebar matching Stitch Kinetic Clarity */}
-      <aside
-        className={`fixed left-0 top-0 h-screen w-72 bg-white z-50 flex flex-col justify-between border-r border-border-subtle shadow-sm transition-transform duration-200 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        <div className="flex flex-col flex-1 min-h-0">
-          <div className="h-16 px-4 flex items-center justify-between border-b border-border-subtle bg-white">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-white border border-border-subtle p-1 flex items-center justify-center flex-shrink-0 shadow-sm">
-                <img
-                  src="/logo.png"
-                  alt="NeuroRoute logo"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[18px] font-bold tracking-tight text-text-heading">
-                  NeuroRoute
-                </span>
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-bold border border-sky-200">
-                  KINETIC
-                </span>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close navigation"
-              className="lg:hidden"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-
-          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-            {NAV_ITEMS.map(({ to, label, icon: Icon, badge }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2 rounded text-[13px] transition-all ${
-                    isActive
-                      ? 'bg-sky-50 text-primary font-semibold border-l-2 border-primary shadow-sm'
-                      : 'text-text-muted hover:bg-slate-50 hover:text-text-heading font-medium'
-                  }`
-                }
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon className="w-[17px] h-[17px] flex-shrink-0" />
-                  <span>{label}</span>
-                </div>
-                {badge && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    {badge}
-                  </span>
-                )}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        {/* Bottom Stitch-style Engine Status & Mode Card */}
-        <div className="p-3 space-y-2.5 border-t border-border-subtle bg-slate-50/70">
-          <div className="p-3 rounded-lg bg-white border border-border-subtle shadow-sm space-y-1.5">
-            <div className="flex items-center justify-between font-mono text-[10px] text-text-muted">
-              <span>ENGINE STATUS</span>
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  dbOk && geminiOk ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
-                }`}
-              />
-            </div>
-            <div className="font-mono text-[11px] text-text-heading font-semibold flex items-center justify-between">
-              <span>Gemini Analyzer</span>
-              <span className={geminiOk ? 'text-state-verified' : 'text-state-risk'}>
-                {geminiOk ? 'Ready' : 'Demo Mode'}
-              </span>
-            </div>
-            <div className="font-mono text-[11px] text-text-heading font-semibold flex items-center justify-between">
-              <span>Supabase DB</span>
-              <span className={dbOk ? 'text-state-verified' : 'text-state-risk'}>
-                {dbOk ? 'Connected' : 'Preview Only'}
-              </span>
-            </div>
-            <div className="font-mono text-[10px] text-text-muted truncate pt-0.5 border-t border-border-subtle">
-              {health?.gemini_analyzer_model || 'gemini-2.5-flash'} · Math Engine v1
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-0.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center p-1 ring-1 ring-border-subtle flex-shrink-0 overflow-hidden">
-                <img
-                  src="/logo.png"
-                  alt="NeuroRoute"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-text-heading truncate">
-                  NeuroRoute Core
-                </div>
-                <div className="font-mono text-[10px] text-text-muted truncate">
-                  SNH&apos;26 · SNH-AI-02
-                </div>
-              </div>
-            </div>
-            <StatusBadge tone={geminiOk && dbOk ? 'verified' : 'risk'} showPip={false}>
-              {geminiOk && dbOk ? 'Live' : 'Demo'}
-            </StatusBadge>
-          </div>
-        </div>
-      </aside>
-
-      {/* Top Sticky Telemetry Header + Main Content */}
-      <div className="lg:pl-72">
-        <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-white/90 backdrop-blur-md border-b border-border-subtle z-40 px-4 lg:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4 min-w-0">
-            <Button
-              variant="secondary"
-              size="icon"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation"
-              className="lg:hidden"
-            >
-              <Menu className="w-4 h-4" />
-            </Button>
-            <div className="flex items-center gap-2 font-mono text-xs text-text-muted whitespace-nowrap">
-              <span className="text-text-heading font-semibold">NeuroRoute</span>
-              <span className="text-border-strong">/</span>
-              <span className="text-text-heading font-medium">Evaluation Core</span>
-            </div>
-
-            <div className="hidden 2xl:flex items-center gap-4 pl-4 border-l border-border-subtle font-mono text-[11px] whitespace-nowrap">
-              <div className="flex items-center gap-1.5">
-                <span className="text-text-muted">Analyzer:</span>
-                <span className="text-primary font-semibold">
-                  {health?.gemini_analyzer_model || 'gemini-2.5-flash'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-text-muted">Trace:</span>
-                <span className="text-state-verified font-semibold">
-                  {activeEvaluation ? activeEvaluation.evaluation_uid : 'Ready'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-text-muted">Policy:</span>
-                <span className="text-state-risk font-semibold">Eval Only</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Button
-              variant="subtle"
-              size="sm"
-              onClick={() => setQuickOpen(true)}
-              className="hidden sm:inline-flex font-mono text-[11px] font-medium"
-            >
-              <Search className="w-3.5 h-3.5 text-text-muted" />
-              <span>Quick Inspect</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-border-subtle text-text-muted text-[9px] shadow-[0_1px_0_rgba(15,23,42,0.06)]">
-                ⌘K
-              </kbd>
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => navigate('/playground')}
-              className="font-mono text-[11px]"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Test in Playground</span>
-            </Button>
-          </div>
+      {/* Main Content Area */}
+      <div className="flex flex-1 flex-col min-w-0 h-full">
+        {/* Compact mobile top bar */}
+        <header className="flex items-center justify-between border-b border-border-default bg-white px-3 py-2 md:hidden flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-heading hover:bg-surface-subtle active:scale-95 transition-all"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleNewChat}
+            className="flex items-center gap-2 min-w-0"
+          >
+            <img
+              src="/logo.png"
+              alt="NeuroRoute"
+              className="h-6 w-6 rounded object-contain border border-border-default bg-surface-subtle p-0.5"
+            />
+            <span className="text-sm font-semibold text-text-heading truncate">NeuroRoute</span>
+            <span
+              className={`h-2 w-2 rounded-full flex-shrink-0 ${
+                liveCount > 0 ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+              title={liveCount > 0 ? `${liveCount} provider(s) live` : 'Needs API key'}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={handleNewChat}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-primary hover:bg-sky-50 active:scale-95 transition-all"
+            aria-label="New Chat"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
         </header>
 
-        <main className="pt-16 min-h-screen">
-          <div className="max-w-[1440px] mx-auto p-4 lg:p-6 space-y-5">{children}</div>
-        </main>
+        <main className="flex-1 min-h-0 overflow-hidden">{children}</main>
       </div>
     </div>
   )

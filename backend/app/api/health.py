@@ -1,29 +1,32 @@
-"""Health check endpoint reporting Supabase PostgreSQL and Gemini configuration status."""
+from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database.session import check_database_health
-from app.model_registry.schemas import HealthOut
+from app.database.models import KnowledgeDocument, ModelSpec
+from app.database.session import check_database_health, get_db
+from app.providers.registry import get_provider_registry
 
 router = APIRouter(prefix="/api", tags=["health"])
 
 
-@router.get("/health", response_model=HealthOut)
-def health_check() -> HealthOut:
-    """Return service health, Supabase DB connectivity, and Gemini config flags (never secrets)."""
+@router.get("/health")
+def health_check(db: Session = Depends(get_db)) -> dict:
     settings = get_settings()
-    db_ok, db_err = check_database_health()
+    db_ok, db_error = check_database_health()
+    registry = get_provider_registry()
+    doc_count = db.query(KnowledgeDocument).count() if db_ok else 0
+    enabled_models = db.query(ModelSpec).filter(ModelSpec.is_enabled.is_(True)).count() if db_ok else 0
 
-    return HealthOut(
-        status="ok" if db_ok else "degraded",
-        service=settings.app_name,
-        version=settings.app_version,
-        database_configured=settings.is_database_configured,
-        database_connected=db_ok,
-        database_backend="supabase_postgresql",
-        database_error=db_err,
-        gemini_configured=settings.is_gemini_configured,
-        gemini_analyzer_model=settings.gemini_analyzer_model,
-        demo_mode_enabled=settings.demo_mode_enabled,
-    )
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "app_name": settings.app_name,
+        "version": settings.app_version,
+        "database_backend": settings.database_backend,
+        "database_ok": db_ok,
+        "database_error": db_error,
+        "connected_providers": registry.configured_status(),
+        "knowledge_doc_count": doc_count,
+        "enabled_model_count": enabled_models,
+    }

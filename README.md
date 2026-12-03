@@ -1,201 +1,72 @@
-<p align="center">
-  <img src="frontend/public/logo.png" alt="NeuroRoute Logo" width="96" />
-</p>
+# NeuroRoute — Self-Optimizing AI Inference Architecture
 
-# NeuroRoute
+NeuroRoute is an adaptive AI inference system built around a clean **ChatGPT-style interface** for **SpectoV National Hackathon SNH'26 (`02SNH-AI-02`)**.
 
-**NeuroRoute** is a Gemini-powered AI model evaluation and mathematical recommendation platform built for **SpectoV National Hackathon SNH'26 (AI Track — Challenge SNH-AI-02)**.
-
-Given a general-purpose user query and priority profile, NeuroRoute sends the query and verified model catalogue to **Google Gemini** (its sole AI API) for structured capability analysis and range predictions, then runs an independent **Python mathematical scoring engine** to normalize metrics, enforce compatibility & calibration checks, compute evidence-derived confidence, and rank models transparently. **NeuroRoute does not execute user queries on other providers' models.**
-
----
-
-## Key Features
-
-- **Gemini-Only Query & Capability Analyzer**: Classifies query category, subcategory, difficulty, complexity (`0.0`–`1.0`), required capabilities, and query-specific prediction ranges (`suitability_range`, `predicted_latency_seconds`, `estimated_cost`) via `gemini-3.5-flash-lite` (configurable via `GEMINI_ANALYZER_MODEL`), with strict Pydantic validation, prompt-injection delimiters, retry limits, and zero fabricated responses.
-- **Independent Python Mathematical Ranking Engine**:
-  - Zero-safe 0–100 normalization (preferring independently measured TTFT and verified 1K-input / 500-output official pricing where available).
-  - Complexity-based dynamic weight shifting (`±0.10` toward capability/suitability while summing strictly to `1.00`).
-  - **Calibration & Comparability Guard**: Marks models lacking independent benchmarks and TTFT (`grok-4.3`) as `Pending calibration` rather than forcing misleading scores, and flags mixed reasoning-effort TTFT comparisons (`none` vs `max_adaptive`).
-  - **Evidence-Derived Confidence**: Computes `high` / `medium` / `low` (`0–100`) from independent benchmark availability, TTFT measurements, official pricing, compatibility documentation, verification freshness, and range width—never blindly copying Gemini's confidence claim.
-- **Priority Modes & Interactive What-If Simulator**:
-  - `best_overall` (Balanced) — `0.40` capability/suitability / `0.30` latency / `0.30` cost
-  - `best_quality` — `0.85` capability/suitability / `0.08` latency / `0.07` cost
-  - `fastest_response` — `0.25` capability/suitability / `0.60` latency / `0.15` cost
-  - `lowest_cost` — `0.25` capability/suitability / `0.15` latency / `0.60` cost
-  - Instant custom weight recalculation via `POST /api/evaluate/{evaluation_uid}/recalculate`.
-- **Research-Backed Model Catalogue (Verified `2026-12-02`)**:
-  - **9 Active Models**: `gemini-3.8-flash` & `gemini-3.5-flash-lite` (Google), `claude-sonnet-4-6` & `claude-opus-4-6` (Anthropic), `gpt-6.2-sol` & `gpt-4.1-nano` (OpenAI), `deepseek-flash` (DeepSeek-V4.1-Flash), `grok-4.3` (xAI, pending independent benchmark calibration), and `llama-3.3-70b-versatile` (Meta hosted by Groq).
-  - **7 Deprecated / Legacy Models Preserved**: `gemini-2.5-flash`, `gemini-2.5-pro`, `grok-3-mini`, `gpt-4.1`, `claude-sonnet-4`, `claude-opus-4`, and `llama-3.3-70b` (excluded from active recommendations while kept in Supabase for historical reproducibility).
-  - **Strict Provenance Separation**: Official pricing, calculated `1,000 in + 500 out` comparison cost, Artificial Analysis Intelligence Index, TTFT with reasoning-effort conditions, compatibility flags, source URLs, and last-verified dates are stored separately from Gemini predictions; unverified fields display `Not available`.
-- **Supabase PostgreSQL Persistence & Reproducible Snapshots**: Stores immutable `catalogue_snapshot` and `scoring_weights_snapshot` per evaluation alongside safe idempotent column migrations.
-- **Stateless Demo Preview & Zero-Quota Exploration**: Built-in `Easy → Hardest` test presets and stateless `/api/demo/preview/*` endpoints let judges explore the UI immediately at ₹0 cost before connecting Supabase or Gemini keys, with all sample records explicitly labelled.
-- **Kinetic Clarity React UI**: 8-page dashboard featuring Recharts analytics, `@xyflow/react` 5-stage pipeline visualization, and an interactive **Evidence Inspector** modal.
-
----
-
-## Tech Stack
-
-### Backend (`backend/`)
-- **Framework**: FastAPI + Uvicorn
-- **Validation & Settings**: Pydantic v2, `pydantic-settings`, `python-dotenv`
-- **Database**: SQLAlchemy 2 + `psycopg[binary]` (Supabase PostgreSQL)
-- **HTTP & Math**: `httpx`, `numpy`
-- **Testing**: `pytest` (41 tests)
-
-### Frontend (`frontend/`)
-- **UI**: React 18, React Router v7, Tailwind CSS, Lucide Icons
-- **Visualization**: Recharts, `@xyflow/react`
-- **Build & HTTP**: Vite, Axios
-
----
-
-## Project Structure
+Instead of sending every prompt to a single fixed model, NeuroRoute inspects every request and attached file (PDF, text, code, image, audio) and dynamically constructs its own computational pathway in the background:
 
 ```text
-NeuroRoute/
-├── .env.example                          # Backend environment variable template
-├── .gitignore
-├── README.md
-├── backend/
-│   ├── pytest.ini
-│   ├── requirements.txt
-│   ├── app/
-│   │   ├── main.py                       # FastAPI entrypoint & lifespan setup
-│   │   ├── config.py                     # Typed Pydantic settings
-│   │   ├── api/                          # health, models, evaluation, history, analytics, settings, demo_preview
-│   │   ├── database/                     # ORM models, PostgreSQL session, safe migrations, verified seed data
-│   │   ├── evaluation_engine/            # Orchestration, snapshots, & Easy-to-Hardest demo samples
-│   │   ├── gemini_service/               # Gemini client, prompt builder, schema validator
-│   │   ├── model_registry/               # Verified catalogue service & evidence schemas
-│   │   └── scoring_engine/               # Compatibility checks, normalizer, weights, confidence, calibration & ranker
-│   └── tests/                            # Pytest test suite (steps 1–5, 41 tests)
-├── frontend/
-│   ├── .env.example                      # Frontend environment variable template
-│   ├── package.json
-│   ├── vite.config.js                    # Dev server (port 5173) & /api proxy to :8000
-│   └── src/
-│       ├── api/client.js
-│       ├── components/                   # AppShell, Button, EstimateBanner, EvidenceModal, StatusBadge
-│       ├── context/                      # EvaluationContext, ToastContext
-│       └── pages/                        # Overview, Playground, Comparison, Decision & Route Visualizers, History, Catalogue, Settings
-└── stitch_neuroroute_adaptive_engine/    # UI design references & mockups
+Input
+  -> Complexity Estimator
+  -> Dynamic Model / Tool Graph Generation
+  -> Conditional RAG (BM25) & Deterministic Tools (Math AST / Python & JSON Validator)
+  -> Optimal Model Execution (Google Gemini / Groq Llama / OpenAI)
+  -> Calibrated Confidence Check
+  -> Automatic Escalation / Second-Model Verification or Early Stop
 ```
 
----
+Each response ends with a clear attribution footer (`Answered by <Model> (<Provider>)`, latency, token cost, confidence, and escalation/early-stop status) plus an interactive **Inspect Route** drawer showing the executed vs. pruned `@xyflow/react` DAG.
 
-## Getting Started
+## Architecture Highlights
 
-### 1. Configure Environment Variables
+1. **Dynamic 7-Decision Planner (`backend/app/inference_engine/graph_planner.py`)**
+   - Chooses the optimal model tier (`small`, `medium`, `large`) using normalized mathematical scoring across capability, TTFT latency, and token cost.
+   - Enables or prunes **BM25 RAG retrieval** (`backend/app/rag_engine/retriever.py`).
+   - Enforces **vision / audio modality eligibility** (`backend/app/tools/file_parser.py`).
+   - Invokes deterministic **Math AST Solver** and **Python/JSON Static Validator** tools (`backend/app/tools/`).
+   - Allocates dynamic token & USD cost budgets and stopping rules per query difficulty.
+2. **Confidence Check & Automatic Escalation (`backend/app/inference_engine/confidence_checker.py`, `pipeline.py`)**
+   - Checks output grounding against retrieved RAG chunks, deterministic tool agreement, hedging phrases, and truncation signals.
+   - Early-stops when confident, or automatically escalates to a stronger/verifier model when confidence falls below threshold or on high-risk queries.
+3. **Fixed Heavy vs. Adaptive Benchmarks (`backend/app/benchmark_engine/runner.py`)**
+   - Compares a fixed heavyweight baseline pipeline against Adaptive NeuroRoute across Easy, Moderate, and High-Risk cases, measuring latency reduction, token reduction, USD cost savings, escalation rate, and pass rate.
 
-Copy the root `.env.example` to `.env` and fill in your credentials (never commit `.env`):
+## Setup Instructions
 
-```bash
-cp .env.example .env
+### 1. Backend (`c:\NeuroRoute\backend`)
+
+```powershell
+cd c:\NeuroRoute\backend
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Key variables in `.env`:
+Create `c:\NeuroRoute\.env` (copy from `.env.example`) and add free-tier API keys:
 
-| Variable | Description | Default |
-|---|---|---|
-| `APP_ENV` | Application environment | `development` |
-| `APP_HOST` / `APP_PORT` | Backend bind host and port | `0.0.0.0` / `8000` |
-| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173,http://127.0.0.1:5173` |
-| `DATABASE_URL` | Supabase PostgreSQL URI (`postgresql+psycopg://...`) | _(empty)_ |
-| `GEMINI_API_KEY` | Google AI Studio Gemini API key | _(empty)_ |
-| `GEMINI_ANALYZER_MODEL` | Gemini model used for query evaluation | `gemini-3.5-flash-lite` |
-| `GEMINI_TIMEOUT_SECONDS` | Request timeout for Gemini calls | `20.0` |
-| `GEMINI_MAX_RETRIES` | Retry count for Gemini calls | `2` |
-| `MAX_QUERY_CHARS` | Maximum allowed query length | `12000` |
-| `DEMO_MODE_ENABLED` | Enable built-in demo samples & preview | `true` |
-
-For the frontend, optionally copy `frontend/.env.example` to `frontend/.env` (leave `VITE_API_BASE_URL` blank in local dev to use the built-in Vite `/api` proxy to `http://127.0.0.1:8000`).
-
----
-
-### 2. Run the Backend
-
-```bash
-cd backend
-python -m venv .venv
+```env
+DATABASE_URL=              # Optional Supabase PostgreSQL URL; falls back to neuroroute_local.db SQLite if empty
+GEMINI_API_KEY=            # Google AI Studio key (multimodal + flash/strong tiers)
+GROQ_API_KEY=              # Groq Cloud key (fast Llama 3.1 8B / 3.3 70B tiers)
 ```
 
-Activate the virtual environment:
+Start the FastAPI backend:
 
-- **Windows (PowerShell)**: `.\.venv\Scripts\Activate.ps1`
-- **macOS / Linux**: `source .venv/bin/activate`
-
-Install dependencies and start the API server:
-
-```bash
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```powershell
+cd c:\NeuroRoute\backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-Interactive API docs will be available at `http://localhost:8000/docs`.
+### 2. Frontend (`c:\NeuroRoute\frontend`)
 
----
-
-### 3. Run the Frontend
-
-```bash
-cd frontend
+```powershell
+cd c:\NeuroRoute\frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open `http://localhost:5173`.
 
-### Frontend Routes
-- `/` — Overview Dashboard
-- `/playground` — AI Playground (with Easy → Hardest test presets)
-- `/comparison` — Model Comparison (with `Pending calibration` & `EvidenceModal`)
-- `/decision-visualizer` — Mathematical Decision Visualizer
-- `/route-visualizer` — 5-Stage Route Visualizer (`@xyflow/react`)
-- `/history` — Query History
-- `/catalogue` — Model Catalogue (Active & Deprecated tabs + Evidence Inspector)
-- `/settings` — Gemini & Scoring Settings
+## Running Tests
 
----
-
-## API Overview
-
-All API endpoints are mounted under `/api` (plus root `GET /`):
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/health` | Service, Supabase DB, and Gemini configuration status |
-| `GET` | `/api/models` | List verified active & deprecated catalogue models with provenance |
-| `POST` | `/api/evaluate` | Analyze a query with Gemini (or Demo Sample) and rank mathematically |
-| `POST` | `/api/evaluate/{evaluation_uid}/recalculate` | Re-rank an evaluation snapshot with custom priority or weights |
-| `POST` | `/api/demo/seed` | Seed clearly-labelled demo evaluation records |
-| `GET` | `/api/history` | Search & filter past evaluation runs |
-| `GET` | `/api/history/{evaluation_uid}` | Retrieve full breakdown, snapshot, and 5-stage route trace |
-| `GET` | `/api/analytics/overview` | Aggregated dashboard metrics from persisted records |
-| `GET` / `PUT` | `/api/settings` | Read or update scoring profiles, default priority, and catalogue flags |
-| `GET` / `POST` | `/api/demo/preview/*` | Stateless demo preview endpoints when `DATABASE_URL` is unconfigured |
-
----
-
-## Running Tests & Build Checks
-
-From `backend/`:
-
-```bash
-pytest -v
+```powershell
+cd c:\NeuroRoute\backend
+.\.venv\Scripts\python.exe -m pytest -v
 ```
-
-From `frontend/`:
-
-```bash
-npm run build
-```
-
----
-
-## Third-Party Disclosures & Provenance
-
-- **Google Gemini API (`ai.google.dev`)**: Sole external AI API used for query analysis and range estimation.
-- **Artificial Analysis (`artificialanalysis.ai`)**: Source for independent Intelligence Index scores and Time to First Token (TTFT) latency measurements.
-- **Provider Documentation**: Official pricing and compatibility reference links recorded per model from Google, Anthropic, OpenAI, DeepSeek, xAI, and GroqCloud.
-- **Data Privacy Notice**: Queries submitted in Live Gemini mode are sent to Google Gemini API for evaluation; external models in the catalogue are never called.

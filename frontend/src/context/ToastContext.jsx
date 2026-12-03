@@ -156,7 +156,7 @@ export function ToastProvider({ children }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 sm:bottom-5 sm:right-5"
+        className="pointer-events-none fixed top-14 left-3 right-3 z-[60] flex flex-col items-center gap-2 sm:top-auto sm:left-auto sm:bottom-5 sm:right-5 sm:w-[calc(100%-2.5rem)] sm:max-w-sm sm:items-end"
       >
         {toasts.map((item) => (
           <ToastItem key={item.id} item={item} onDismiss={dismiss} />

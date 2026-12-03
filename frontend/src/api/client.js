@@ -4,40 +4,94 @@ const baseURL = import.meta.env.VITE_API_BASE_URL || ''
 
 export const api = axios.create({
   baseURL,
-  timeout: 30000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  timeout: 45000,
 })
 
 export function extractApiError(err) {
-  if (err?.response?.data?.detail) {
-    const detail = err.response.data.detail
-    return typeof detail === 'string' ? detail : JSON.stringify(detail)
+  const data = err?.response?.data
+  if (data?.detail) {
+    return typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)
   }
   return err?.message || 'Unexpected network or server error.'
 }
 
 export const neurorouteApi = {
   getHealth: () => api.get('/api/health').then((r) => r.data),
-  getModels: (params) => api.get('/api/models', { params }).then((r) => r.data),
-  getSettings: () => api.get('/api/settings').then((r) => r.data),
-  updateSettings: (payload) => api.put('/api/settings', payload).then((r) => r.data),
-  evaluateQuery: (payload) => api.post('/api/evaluate', payload).then((r) => r.data),
-  recalculateEvaluation: (uid, payload) =>
-    api.post(`/api/evaluate/${uid}/recalculate`, payload).then((r) => r.data),
-  seedDemoSamples: () => api.post('/api/demo/seed').then((r) => r.data),
-  getHistory: (params) => api.get('/api/history', { params }).then((r) => r.data),
-  getHistoryDetail: (uid) => api.get(`/api/history/${uid}`).then((r) => r.data),
-  getOverviewAnalytics: () => api.get('/api/analytics/overview').then((r) => r.data),
 
-  // Stateless Demo Preview endpoints (used cleanly when Supabase DATABASE_URL is not yet set)
-  previewOverview: () => api.get('/api/demo/preview/overview').then((r) => r.data),
-  previewModels: () => api.get('/api/demo/preview/models').then((r) => r.data),
-  previewEvaluate: (payload) => api.post('/api/demo/preview/evaluate', payload).then((r) => r.data),
-  previewEvaluationDetail: (uid) =>
-    api.get(`/api/demo/preview/evaluations/${uid}`).then((r) => r.data),
-  previewRecalculate: (uid, payload) =>
-    api.post(`/api/demo/preview/evaluate/${uid}/recalculate`, payload).then((r) => r.data),
-  previewScoringConfigs: () => api.get('/api/demo/preview/scoring-configs').then((r) => r.data),
+  // Chat sessions & adaptive inference
+  listSessions: () => api.get('/api/chat/sessions').then((r) => r.data),
+  createSession: () => api.post('/api/chat/sessions').then((r) => r.data),
+  getSession: (sessionUid) => api.get(`/api/chat/sessions/${sessionUid}`).then((r) => r.data),
+  deleteSession: (sessionUid) => api.delete(`/api/chat/sessions/${sessionUid}`).then((r) => r.data),
+  sendMessage: ({ query, sessionUid, priority, modelId, files }) => {
+    const form = new FormData()
+    form.append('query', query || '')
+    if (sessionUid) form.append('session_uid', sessionUid)
+    if (priority) form.append('priority', priority)
+    if (modelId) form.append('model_id', modelId)
+    for (const file of files || []) {
+      form.append('files', file)
+    }
+    return api.post('/api/chat/send', form).then((r) => r.data)
+  },
+  streamMessage: async ({ query, sessionUid, priority, modelId, files, onEvent }) => {
+    const form = new FormData()
+    form.append('query', query || '')
+    if (sessionUid) form.append('session_uid', sessionUid)
+    if (priority) form.append('priority', priority)
+    if (modelId) form.append('model_id', modelId)
+    for (const file of files || []) {
+      form.append('files', file)
+    }
+    const resp = await fetch(`${baseURL}/api/chat/stream`, { method: 'POST', body: form })
+    if (!resp.ok) {
+      let detail = `HTTP ${resp.status}`
+      try {
+        const errJson = await resp.json()
+        detail = errJson?.detail || detail
+      } catch {
+        // ignore JSON parse failure
+      }
+      throw new Error(detail)
+    }
+    const reader = resp.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const frames = buffer.split('\n\n')
+      buffer = frames.pop() || ''
+      for (const frame of frames) {
+        const dataLine = frame
+          .split('\n')
+          .find((line) => line.startsWith('data: '))
+        if (!dataLine) continue
+        const payload = JSON.parse(dataLine.slice(6))
+        if (onEvent) onEvent(payload)
+      }
+    }
+  },
+  submitFeedback: (messageId, rating) =>
+    api.post(`/api/chat/messages/${messageId}/feedback`, { rating }).then((r) => r.data),
+
+  // Knowledge Base (RAG)
+  listKnowledgeDocs: () => api.get('/api/knowledge').then((r) => r.data),
+  uploadKnowledgeDoc: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post('/api/knowledge/upload', form).then((r) => r.data)
+  },
+  deleteKnowledgeDoc: (docUid) => api.delete(`/api/knowledge/${docUid}`).then((r) => r.data),
+
+  // Fixed vs Adaptive Benchmarks
+  listBenchmarks: () => api.get('/api/benchmarks').then((r) => r.data),
+  runBenchmark: (mode = 'auto') => api.post('/api/benchmarks/run', { mode }).then((r) => r.data),
+
+  // Settings & Model Registry
+  getSettings: () => api.get('/api/settings').then((r) => r.data),
+  toggleModel: (modelId, isEnabled) =>
+    api.patch(`/api/settings/models/${encodeURIComponent(modelId)}`, { is_enabled: isEnabled }).then((r) => r.data),
+  updatePolicy: (payload) => api.put('/api/settings/policy', payload).then((r) => r.data),
 }

@@ -1,0 +1,213 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import httpx
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.config import Settings
+from app.database.models import KnowledgeDocument, ModelSpec
+from app.database.seed import seed_initial_data
+from app.database.session import Base
+from app.inference_engine.complexity_estimator import estimate_complexity
+from app.inference_engine.graph_planner import build_execution_plan
+from app.inference_engine.pipeline import AdaptiveInferencePipeline
+from app.providers.base import AttachmentPayload, BaseModelExecutor, ProviderExecutionResult, calculate_cost_usd
+from app.providers.gemini_executor import GeminiExecutor
+from app.providers.openai_compat_executor import OpenAICompatibleExecutor
+from app.providers.registry import ProviderRegistry
+from app.tools.file_parser import ParsedAttachment
+
+
+def _setup_db():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    Session = sessionmaker(bind=engine)
+    db = Session()
+    seed_initial_data(db)
+    return db
+
+
+def test_gemini_and_groq_executors_mock_http():
+    async def _run():
+        def gemini_handler(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content.decode())
+            parts = body["contents"][0]["parts"]
+            assert any("inlineData" in p for p in parts)
+            return httpx.Response(
+                200,
+                json={
+                    "candidates": [{"content": {"parts": [{"text": "Image shows an architecture diagram."}]}, "finishReason": "STOP"}],
+                    "usageMetadata": {"promptTokenCount": 120, "candidatesTokenCount": 15},
+                },
+            )
+
+        gemini = GeminiExecutor(api_key="test-gem-key", transport=httpx.MockTransport(gemini_handler))
+        res = await gemini.execute(
+            model_id="gemini-3.5-flash-lite",
+            prompt="Describe this image",
+            attachments=[AttachmentPayload(filename="arch.png", content_type="image/png", raw_bytes=b"pngbytes")],
+            input_cost_per_1m_usd=0.075,
+            output_cost_per_1m_usd=0.30,
+        )
+        assert "architecture diagram" in res.text
+        assert res.input_tokens == 120
+        assert res.output_tokens == 15
+        assert res.cost_usd == calculate_cost_usd(120, 15, 0.075, 0.30)
+
+        def groq_handler(_: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"message": {"content": "Tokyo"}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 20, "completion_tokens": 3},
+                },
+            )
+
+        groq = OpenAICompatibleExecutor(
+            provider_name="groq",
+            api_key="test-groq-key",
+            base_url="https://api.groq.com/openai/v1",
+            transport=httpx.MockTransport(groq_handler),
+        )
+        g_res = await groq.execute(model_id="allam-2-7b", prompt="Capital of Japan?")
+        assert g_res.text == "Tokyo"
+        assert g_res.provider == "groq"
+
+    asyncio.run(_run())
+
+
+def test_complexity_and_dynamic_planner_routing():
+    db = _setup_db()
+    try:
+        models = db.query(ModelSpec).all()
+        registry = ProviderRegistry(
+            executors={
+                "google": GeminiExecutor(api_key="g-key"),
+                "groq": OpenAICompatibleExecutor(provider_name="groq", api_key="q-key", base_url="https://api.groq.com/openai/v1"),
+                "openai": OpenAICompatibleExecutor(provider_name="openai", api_key="", base_url="https://api.openai.com/v1"),
+            }
+        )
+
+        # Easy prompt -> small tier model
+        easy_comp = estimate_complexity("What is the capital of France?", has_knowledge_base_docs=True)
+        assert easy_comp.difficulty == "easy"
+        easy_plan = build_execution_plan(complexity=easy_comp, models=models, registry=registry)
+        assert easy_plan.selected_tier == "small"
+        assert easy_plan.verify_with_second_model is False
+
+        # Image upload -> forces vision-capable model (Google Gemini, NOT Groq text-only)
+        img_comp = estimate_complexity(
+            "What is in this screenshot?",
+            attachments=[ParsedAttachment("screen.png", "image/png", "image", b"123", "", 0)],
+            has_knowledge_base_docs=True,
+        )
+        assert img_comp.requires_vision is True
+        img_plan = build_execution_plan(complexity=img_comp, models=models, registry=registry)
+        assert img_plan.selected_provider == "google"
+
+        # High-risk prompt -> large/strong model + second-model verification
+        hr_comp = estimate_complexity(
+            "Design and verify a production security audit architecture with strict compliance and fault-tolerant failover.",
+            has_knowledge_base_docs=True,
+        )
+        assert hr_comp.difficulty == "high_risk"
+        hr_plan = build_execution_plan(complexity=hr_comp, models=models, registry=registry)
+        assert hr_plan.verify_with_second_model is True
+        assert hr_plan.verifier_model_id is not None
+    finally:
+        db.close()
+
+
+class _FakeExecutor(BaseModelExecutor):
+    def __init__(self, provider_name: str, scripted_responses: dict) -> None:
+        self.provider_name = provider_name
+        self.scripted_responses = scripted_responses
+
+    def is_configured(self) -> bool:
+        return True
+
+    async def execute(
+        self,
+        *,
+        model_id: str,
+        prompt: str,
+        system_prompt: str = "",
+        max_output_tokens: int = 1024,
+        temperature: float = 0.2,
+        attachments=None,
+        input_cost_per_1m_usd: float = 0.0,
+        output_cost_per_1m_usd: float = 0.0,
+    ) -> ProviderExecutionResult:
+        text = self.scripted_responses.get(model_id, "Verified complete answer with 99.9% uptime SLA and 14-day refund.")
+        cost = calculate_cost_usd(50, 25, input_cost_per_1m_usd, output_cost_per_1m_usd)
+        return ProviderExecutionResult(
+            text=text,
+            model_id=model_id,
+            provider=self.provider_name,
+            input_tokens=50,
+            output_tokens=25,
+            latency_ms=42,
+            cost_usd=cost,
+        )
+
+
+def test_pipeline_early_stop_and_automatic_escalation():
+    async def _run():
+        db = _setup_db()
+        try:
+            # 1. Easy prompt -> confident response -> early stop without escalation
+            registry_easy = ProviderRegistry(
+                executors={
+                    "groq": _FakeExecutor("groq", {"allam-2-7b": "The capital of France is Paris."}),
+                    "google": _FakeExecutor("google", {}),
+                }
+            )
+            pipeline_easy = AdaptiveInferencePipeline(registry=registry_easy, settings=Settings(database_url=""))
+            out_easy = await pipeline_easy.run(db=db, query="What is the capital of France?")
+            assert "Paris" in out_easy.answer_text
+            assert out_easy.trace.escalated is False
+            assert out_easy.trace.early_stopped is True
+
+            # 2. Hedging low-confidence draft on small model -> automatic escalation to stronger verifier!
+            registry_esc = ProviderRegistry(
+                executors={
+                    "groq": _FakeExecutor(
+                        "groq",
+                        {
+                            "allam-2-7b": "I am not sure and cannot verify this answer.",
+                            "qwen/qwen3.8-27b": "Verified: Madrid is the capital of Spain.",
+                            "openai/gpt-oss-120b": "Verified: Madrid is the capital of Spain.",
+                        },
+                    ),
+                    "google": _FakeExecutor(
+                        "google",
+                        {
+                            "gemini-3.5-flash-lite": "I am not sure.",
+                            "gemini-3.5-flash": "Verified: Madrid is the capital city of Spain.",
+                        },
+                    ),
+                }
+            )
+            pipeline_esc = AdaptiveInferencePipeline(registry=registry_esc, settings=Settings(database_url=""))
+            out_esc = await pipeline_esc.run(db=db, query="What is the capital of Spain?")
+            assert out_esc.trace.escalated is True
+            assert out_esc.trace.escalated_from_model is not None
+            assert "Madrid" in out_esc.answer_text
+
+            # 3. Manual model_override pins the selected model and does not escalate away from it
+            out_manual = await pipeline_esc.run(
+                db=db,
+                query="What is the capital of Spain?",
+                model_override="gemini-3.5-flash",
+            )
+            assert out_manual.trace.final_model_id == "gemini-3.5-flash"
+            assert out_manual.trace.plan.manual_model_override == "gemini-3.5-flash"
+            assert out_manual.trace.plan.ranking_priority == "manual"
+            assert out_manual.trace.escalated is False
+            assert "Madrid" in out_manual.answer_text
+        finally:
+            db.close()
+
+    asyncio.run(_run())
