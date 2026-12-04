@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Coins, KeyRound, Loader2, Pencil, Save, Settings as SettingsIcon, ShieldAlert, Trash2, X, Zap } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { Button } from '../components/Button'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
 import { fetchSettingsCached, getCachedSettings, setCachedSettings } from '../utils/settingsCache'
@@ -21,6 +22,7 @@ export function SettingsPage({ onSettingsUpdated }) {
   const [isEditingPolicy, setIsEditingPolicy] = useState(false)
   const [savingPolicy, setSavingPolicy] = useState(false)
   const [savingControls, setSavingControls] = useState(false)
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false)
   const [clearingCache, setClearingCache] = useState(false)
   const [customBudgetOpen, setCustomBudgetOpen] = useState(() => {
     if (!initialCached?.execution_controls) return false
@@ -210,6 +212,7 @@ export function SettingsPage({ onSettingsUpdated }) {
     setClearingCache(true)
     try {
       const res = await neurorouteApi.clearCache()
+      setConfirmClearOpen(false)
       toast.success('Prompt cache cleared', `Removed ${res.cleared} cached entry(s).`)
       await loadSettings({ silent: true })
     } catch (err) {
@@ -298,7 +301,7 @@ export function SettingsPage({ onSettingsUpdated }) {
           <Button
             variant="secondary"
             size="sm"
-            onClick={handleClearCache}
+            onClick={() => setConfirmClearOpen(true)}
             loading={clearingCache}
             disabled={(data?.cache_stats?.entry_count ?? 0) === 0}
             className="w-full sm:w-auto flex-shrink-0"
@@ -665,6 +668,24 @@ export function SettingsPage({ onSettingsUpdated }) {
           </div>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Clear prompt cache?"
+        description={
+          <>
+            This will remove{' '}
+            <span className="font-mono font-medium text-text-heading">
+              {data?.cache_stats?.entry_count ?? 0}
+            </span>{' '}
+            cached response{(data?.cache_stats?.entry_count ?? 0) === 1 ? '' : 's'} from the fast path.
+          </>
+        }
+        confirmLabel="Clear Cache"
+        loading={clearingCache}
+        onConfirm={handleClearCache}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   )
 }

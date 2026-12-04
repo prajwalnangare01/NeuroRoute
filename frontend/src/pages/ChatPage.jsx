@@ -782,7 +782,7 @@ export function ChatPage({ onSessionUpdated, health }) {
             <div
               role="region"
               aria-label="Execution permission required"
-              className="mb-2.5 overflow-hidden rounded-xl border border-slate-300/90 bg-white shadow-md"
+              className="mb-2.5 overflow-hidden rounded-xl border border-slate-300/90 bg-white shadow-md animate-toast-in"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default bg-surface-subtle/80 px-3.5 py-2">
                 <div className="flex items-center gap-2 min-w-0">

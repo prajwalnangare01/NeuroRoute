@@ -135,11 +135,11 @@ export function RouteDrawer({ message, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-[1px] animate-backdrop-in"
       onClick={onClose}
     >
       <div
-        className="h-[100dvh] w-full max-w-3xl bg-white shadow-2xl border-l border-border-default flex flex-col"
+        className="h-[100dvh] w-full max-w-3xl bg-white shadow-2xl border-l border-border-default flex flex-col animate-drawer-right-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}

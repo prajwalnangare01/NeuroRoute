@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Button } from './Button'
+import { ConfirmDialog } from './ConfirmDialog'
 import { prefetchSession } from '../utils/sessionCache'
 import { prefetchSettings } from '../utils/settingsCache'
 
@@ -40,15 +40,13 @@ export function AppShell({
   const location = useLocation()
 
   useEffect(() => {
-    if (!pendingDeleteSession) return
+    if (!mobileOpen) return
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && !deleting) {
-        setPendingDeleteSession(null)
-      }
+      if (e.key === 'Escape') setMobileOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [pendingDeleteSession, deleting])
+  }, [mobileOpen])
 
   const handleConfirmDelete = async () => {
     if (!pendingDeleteSession || !onDeleteSession || deleting) return
@@ -232,16 +230,27 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="hidden md:block md:w-64 md:flex-shrink-0 h-full">{SidebarContent}</aside>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          <div className="w-72 max-w-[82vw] h-full shadow-2xl overscroll-contain">{SidebarContent}</div>
-          <div
-            className="flex-1 bg-slate-900/35 backdrop-blur-[1px]"
-            onClick={() => setMobileOpen(false)}
-          />
+      {/* Mobile Drawer (always mounted on mobile for smooth open/close slide) */}
+      <div
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 z-50 flex md:hidden transition-visibility duration-250 ${
+          mobileOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
+        }`}
+      >
+        <div
+          className={`relative z-10 w-72 max-w-[82vw] h-full shadow-2xl overscroll-contain transform transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {SidebarContent}
         </div>
-      )}
+        <div
+          className={`fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] transition-opacity duration-250 ease-out ${
+            mobileOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={() => setMobileOpen(false)}
+        />
+      </div>
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0 h-full">
@@ -286,65 +295,23 @@ export function AppShell({
         <main className="flex-1 min-h-0 overflow-hidden">{children}</main>
       </div>
 
-      {/* Delete Chat Confirmation Modal */}
-      {pendingDeleteSession && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4"
-          onClick={() => {
-            if (!deleting) setPendingDeleteSession(null)
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-chat-title"
-            className="w-full max-w-sm rounded-2xl border border-border-default bg-white p-5 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
-                <Trash2 className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <h2 id="delete-chat-title" className="text-sm font-semibold text-text-heading">
-                  Delete conversation?
-                </h2>
-                <p className="text-xs text-text-muted leading-relaxed">
-                  Are you sure you want to delete{' '}
-                  <span className="font-medium text-text-heading break-words">
-                    “{pendingDeleteSession.title || 'New Chat'}”
-                  </span>
-                  ?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-1">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={deleting}
-                onClick={() => setPendingDeleteSession(null)}
-                className="w-full sm:w-auto"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                size="sm"
-                loading={deleting}
-                onClick={handleConfirmDelete}
-                className="w-full sm:w-auto"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(pendingDeleteSession)}
+        title="Delete conversation?"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-medium text-text-heading break-words">
+              “{pendingDeleteSession?.title || 'New Chat'}”
+            </span>
+            ?
+          </>
+        }
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteSession(null)}
+      />
     </div>
   )
 }
