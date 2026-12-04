@@ -23,23 +23,25 @@ export const neurorouteApi = {
   createSession: () => api.post('/api/chat/sessions').then((r) => r.data),
   getSession: (sessionUid) => api.get(`/api/chat/sessions/${sessionUid}`).then((r) => r.data),
   deleteSession: (sessionUid) => api.delete(`/api/chat/sessions/${sessionUid}`).then((r) => r.data),
-  sendMessage: ({ query, sessionUid, priority, modelId, files }) => {
+  sendMessage: ({ query, sessionUid, priority, modelId, mode, files }) => {
     const form = new FormData()
     form.append('query', query || '')
     if (sessionUid) form.append('session_uid', sessionUid)
     if (priority) form.append('priority', priority)
     if (modelId) form.append('model_id', modelId)
+    if (mode) form.append('mode', mode)
     for (const file of files || []) {
       form.append('files', file)
     }
     return api.post('/api/chat/send', form).then((r) => r.data)
   },
-  streamMessage: async ({ query, sessionUid, priority, modelId, files, onEvent }) => {
+  streamMessage: async ({ query, sessionUid, priority, modelId, mode, files, onEvent }) => {
     const form = new FormData()
     form.append('query', query || '')
     if (sessionUid) form.append('session_uid', sessionUid)
     if (priority) form.append('priority', priority)
     if (modelId) form.append('model_id', modelId)
+    if (mode) form.append('mode', mode)
     for (const file of files || []) {
       form.append('files', file)
     }
@@ -94,4 +96,5 @@ export const neurorouteApi = {
   toggleModel: (modelId, isEnabled) =>
     api.patch(`/api/settings/models/${encodeURIComponent(modelId)}`, { is_enabled: isEnabled }).then((r) => r.data),
   updatePolicy: (payload) => api.put('/api/settings/policy', payload).then((r) => r.data),
+  clearCache: () => api.delete('/api/settings/cache').then((r) => r.data),
 }

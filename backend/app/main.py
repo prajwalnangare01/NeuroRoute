@@ -13,8 +13,10 @@ from app.api import (
     settings_router,
 )
 from app.config import get_settings
+from app.database.meta_cache import get_metadata_cache
 from app.database.seed import seed_initial_data
 from app.database.session import SessionLocal, init_db
+from app.inference_engine.prompt_cache import get_prompt_cache
 
 
 @asynccontextmanager
@@ -24,6 +26,8 @@ async def lifespan(_: FastAPI):
     db = SessionLocal()
     try:
         seed_initial_data(db)
+        get_metadata_cache().warm(db)
+        get_prompt_cache().warm(db)
     finally:
         db.close()
 

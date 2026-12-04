@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.database.meta_cache import get_metadata_cache
 from app.database.models import KnowledgeChunk, KnowledgeDocument
 from app.database.session import get_db
+from app.inference_engine.prompt_cache import get_prompt_cache
 from app.rag_engine.retriever import chunk_text
 from app.tools.file_parser import parse_uploaded_file
 
@@ -78,7 +80,9 @@ async def upload_knowledge_doc(file: UploadFile = File(...), db: Session = Depen
     for idx, content in enumerate(chunks):
         db.add(KnowledgeChunk(document_id=doc.id, chunk_index=idx, text_content=content))
 
+    get_prompt_cache().invalidate_rag(db)
     db.commit()
+    get_metadata_cache().invalidate(db)
     db.refresh(doc)
     return {"document": _serialize_doc(doc)}
 
@@ -89,5 +93,7 @@ def delete_knowledge_doc(doc_uid: str, db: Session = Depends(get_db)) -> dict:
     if doc is None:
         raise HTTPException(status_code=404, detail="Knowledge document not found.")
     db.delete(doc)
+    get_prompt_cache().invalidate_rag(db)
     db.commit()
+    get_metadata_cache().invalidate(db)
     return {"deleted": True, "doc_uid": doc_uid}

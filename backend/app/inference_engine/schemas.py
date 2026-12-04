@@ -42,8 +42,8 @@ class GraphNode(BaseModel):
 
     id: str
     label: str
-    kind: str  # "input" | "estimator" | "rag" | "tool" | "model" | "confidence" | "verifier" | "output"
-    status: Literal["executed", "pruned", "escalated", "failed", "planned"] = "planned"
+    kind: str  # "input" | "cache" | "estimator" | "rag" | "tool" | "model" | "confidence" | "verifier" | "output"
+    status: Literal["executed", "pruned", "escalated", "failed", "planned", "cached"] = "planned"
     latency_ms: int = 0
     cost_usd: float = 0.0
     detail: str = ""
@@ -103,7 +103,7 @@ class ExecutionStepRecord(BaseModel):
 
     step_name: str
     component_type: str
-    status: Literal["ok", "pruned", "escalated", "error"]
+    status: Literal["ok", "pruned", "escalated", "error", "cached"]
     latency_ms: int = 0
     tokens_in: int = 0
     tokens_out: int = 0
@@ -120,6 +120,10 @@ class RouteTrace(BaseModel):
     final_confidence: ConfidenceReport
     steps: List[ExecutionStepRecord] = Field(default_factory=list)
     rag_chunks_used: List[Dict[str, Any]] = Field(default_factory=list)
+    cache_hit: bool = False
+    cache_match_type: Optional[Literal["exact", "semantic"]] = None
+    cache_similarity: Optional[float] = None
+    cache_entry_uid: Optional[str] = None
     escalated: bool = False
     escalated_from_model: Optional[str] = None
     final_model_id: str
@@ -127,6 +131,9 @@ class RouteTrace(BaseModel):
     final_provider: str
     final_tier: str
     early_stopped: bool = False
+    mode: str = "standard"  # "standard" | "plus"
+    parallel_time_saved_ms: int = 0
+    branches: List[Dict[str, Any]] = Field(default_factory=list)
     ttft_ms: Optional[int] = None
     total_latency_ms: int = 0
     total_input_tokens: int = 0

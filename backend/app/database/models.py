@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -193,3 +194,34 @@ class BenchmarkResult(Base):
     passed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     run: Mapped["BenchmarkRun"] = relationship("BenchmarkRun", back_populates="results")
+
+
+class PromptCacheEntry(Base):
+    """Exact + semantic fast-path cache storing verified high-confidence responses."""
+
+    __tablename__ = "prompt_cache_entries"
+    __table_args__ = (
+        Index("ix_prompt_cache_scope_hash", "scope_key", "query_hash"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    cache_uid: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    query_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    normalized_query: Mapped[str] = mapped_column(Text, nullable=False)
+    original_query: Mapped[str] = mapped_column(Text, nullable=False)
+    token_signature: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    scope_key: Mapped[str] = mapped_column(String(140), default="auto", nullable=False, index=True)
+    requires_rag: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    answer_text: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    provider: Mapped[str] = mapped_column(String(50), nullable=False)
+    tier: Mapped[str] = mapped_column(String(30), nullable=False)
+    complexity_score: Mapped[float] = mapped_column(Float, nullable=False)
+    complexity_difficulty: Mapped[str] = mapped_column(String(30), nullable=False)
+    query_category: Mapped[str] = mapped_column(String(60), nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, nullable=False)
+    hit_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    last_hit_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

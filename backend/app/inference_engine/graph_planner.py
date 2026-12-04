@@ -255,6 +255,13 @@ def build_execution_plan(
     nodes: List[GraphNode] = [
         GraphNode(id="input", label="User Input", kind="input", status="executed", detail=complexity.query_category),
         GraphNode(
+            id="cache",
+            label="Prompt Cache",
+            kind="cache",
+            status="pruned",
+            detail="Cache Miss — running adaptive route",
+        ),
+        GraphNode(
             id="estimator",
             label="Complexity Estimator",
             kind="estimator",
@@ -304,7 +311,9 @@ def build_execution_plan(
     ]
 
     edges: List[GraphEdge] = [
-        GraphEdge(id="e-in-est", source="input", target="estimator", active=True),
+        GraphEdge(id="e-in-cache", source="input", target="cache", active=True),
+        GraphEdge(id="e-cache-est", source="cache", target="estimator", active=True),
+        GraphEdge(id="e-cache-out", source="cache", target="output", label="Cache Fast Path", active=False),
         GraphEdge(id="e-est-rag", source="estimator", target="rag", active=complexity.requires_rag),
         GraphEdge(id="e-est-tools", source="estimator", target="tools", active=bool(tools_to_invoke)),
         GraphEdge(id="e-rag-model", source="rag", target="primary_model", active=complexity.requires_rag),

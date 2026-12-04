@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database.models import KnowledgeDocument, ModelSpec
+from app.database.models import KnowledgeDocument, ModelSpec, PromptCacheEntry
 from app.database.session import check_database_health, get_db
 from app.providers.registry import get_provider_registry
 
@@ -18,6 +18,7 @@ def health_check(db: Session = Depends(get_db)) -> dict:
     registry = get_provider_registry()
     doc_count = db.query(KnowledgeDocument).count() if db_ok else 0
     enabled_models = db.query(ModelSpec).filter(ModelSpec.is_enabled.is_(True)).count() if db_ok else 0
+    cache_count = db.query(PromptCacheEntry).count() if db_ok else 0
 
     return {
         "status": "ok" if db_ok else "degraded",
@@ -29,4 +30,5 @@ def health_check(db: Session = Depends(get_db)) -> dict:
         "connected_providers": registry.configured_status(),
         "knowledge_doc_count": doc_count,
         "enabled_model_count": enabled_models,
+        "cache_entry_count": cache_count,
     }

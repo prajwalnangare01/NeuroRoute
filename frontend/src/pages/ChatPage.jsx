@@ -15,8 +15,10 @@ import {
   ThumbsDown,
   ThumbsUp,
   X,
+  Zap,
 } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
+import { ComposerMenu } from '../components/ComposerMenu'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { RouteDrawer } from '../components/RouteDrawer'
 import { StatusBadge } from '../components/StatusBadge'
@@ -42,6 +44,29 @@ const STARTER_PROMPTS = [
     title: 'High-Risk Architecture',
     prompt: 'Design and verify a fault-tolerant production security architecture for multi-tenant RAG inference with rate limiting and audit trails.',
     tag: 'Multi-Model Verify',
+  },
+]
+
+const PLUS_STARTER_PROMPTS = [
+  {
+    title: 'CSS Edit + Full 404 Page',
+    prompt: 'Change an h1 heading color to red in CSS AND build a complete responsive React 404 NotFound page component with a Back to Home button.',
+    tag: 'Small + Large Parallel',
+  },
+  {
+    title: 'SLA Lookup + Math + Controls',
+    prompt: 'Look up the Apex Cloud SLA uptime target, calculate 15% of 240, and recommend 3 rate-limiting safeguards for multi-tenant APIs.',
+    tag: 'RAG + Tools + Large',
+  },
+  {
+    title: 'JSON Check + Python Helper',
+    prompt: 'Validate this JSON: ```json\n{"service": "neuroroute", "parallel": true}\n``` AND write an async Python retry decorator with exponential backoff.',
+    tag: 'Validator + Code Model',
+  },
+  {
+    title: 'Summary + Dockerfile',
+    prompt: 'Summarize the difference between adaptive routing and static routing in 2 sentences AND write a production multi-stage Dockerfile for FastAPI.',
+    tag: 'Easy + Medium Parallel',
   },
 ]
 
@@ -120,6 +145,7 @@ export function ChatPage({ onSessionUpdated, health }) {
   const [streamingText, setStreamingText] = useState('')
   const [typingState, setTypingState] = useState(null) // { id, startAt }
   const [query, setQuery] = useState('')
+  const [routingMode, setRoutingMode] = useState('standard') // 'standard' | 'plus'
   const [priority, setPriority] = useState('')
   const [selectedModel, setSelectedModel] = useState('')
   const [availableModels, setAvailableModels] = useState([])
@@ -128,6 +154,7 @@ export function ChatPage({ onSessionUpdated, health }) {
   const [selectedTraceMsg, setSelectedTraceMsg] = useState(null)
 
   const fileInputRef = useRef(null)
+  const inputRef = useRef(null)
   const bottomRef = useRef(null)
   const skipNextFetchRef = useRef(null)
   const revealedDuringStreamRef = useRef(0)
@@ -223,6 +250,7 @@ export function ChatPage({ onSessionUpdated, health }) {
         sessionUid: sessionUid || undefined,
         priority: selectedModel ? undefined : priority || undefined,
         modelId: selectedModel || undefined,
+        mode: routingMode,
         files: attachedFiles,
         onEvent: (evt) => {
           if (evt.type === 'stage') {
@@ -296,6 +324,18 @@ export function ChatPage({ onSessionUpdated, health }) {
     }
   }
 
+  const handleSelectStarterPrompt = (promptText) => {
+    setQuery(promptText)
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (el) {
+        el.focus()
+        const len = promptText.length
+        el.setSelectionRange(len, len)
+      }
+    })
+  }
+
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -306,8 +346,84 @@ export function ChatPage({ onSessionUpdated, health }) {
   const providers = health?.connected_providers || {}
   const noKeysConfigured = health && !Object.values(providers).some(Boolean)
 
+  const selectedModelObj = availableModels.find((m) => m.model_id === selectedModel)
+  const modelOptions = [
+    {
+      value: '',
+      label: 'Auto',
+      badge: 'Adaptive',
+      description: 'Selects optimal tier, RAG & tools automatically',
+    },
+    ...availableModels.map((m) => ({
+      value: m.model_id,
+      label: m.display_name,
+      badge: m.tier,
+      description: `${m.provider}${m.api_configured ? '' : ' • API key missing'}`,
+    })),
+  ]
+
+  const priorityOptions = [
+    { value: '', label: 'Auto (Default)', description: 'Uses default routing weights' },
+    { value: 'balanced', label: 'Balanced', description: 'Quality, speed & cost in balance' },
+    { value: 'quality', label: 'Quality', description: 'Prioritizes highest reasoning capability' },
+    { value: 'speed', label: 'Speed', description: 'Lowest latency & TTFT first' },
+    { value: 'cost', label: 'Cost', description: 'Minimizes USD cost per query' },
+  ]
+  const activePriorityLabel =
+    priorityOptions.find((p) => p.value === priority)?.label.replace(' (Default)', '') || 'Auto'
+
   return (
     <div className="relative flex h-full flex-col bg-canvas">
+      {/* Centered Top Mode Switcher (NeuroRoute vs NeuroRoute Plus Beta) */}
+      <div className="z-10 flex flex-col items-center justify-center border-b border-border-default/80 bg-canvas/95 backdrop-blur-sm px-3 py-2">
+        <div
+          role="tablist"
+          aria-label="NeuroRoute inference mode"
+          className="inline-flex items-center rounded-xl border border-border-default bg-surface-subtle p-1 shadow-sm"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={routingMode === 'standard'}
+            onClick={() => setRoutingMode('standard')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              routingMode === 'standard'
+                ? 'bg-white text-text-heading shadow-sm border border-border-default/80'
+                : 'text-text-muted hover:text-text-heading border border-transparent'
+            }`}
+          >
+            <Zap className={`h-3.5 w-3.5 ${routingMode === 'standard' ? 'text-primary' : 'text-text-muted'}`} />
+            <span>NeuroRoute</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={routingMode === 'plus'}
+            onClick={() => setRoutingMode('plus')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              routingMode === 'plus'
+                ? 'bg-white text-text-heading shadow-sm border border-sky-200 ring-1 ring-primary/15'
+                : 'text-text-muted hover:text-text-heading border border-transparent'
+            }`}
+          >
+            <Sparkles className={`h-3.5 w-3.5 ${routingMode === 'plus' ? 'text-primary' : 'text-text-muted'}`} />
+            <span>NeuroRoute Plus</span>
+            <span className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-primary border border-sky-200">
+              Beta
+            </span>
+          </button>
+        </div>
+
+        {routingMode === 'plus' && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-mono text-text-muted">
+            <span className="text-primary font-medium">Smart Task Splitting</span>
+            <span>•</span>
+            <span>Cuts cost & wait time by matching easy and hard parts to the right models</span>
+          </div>
+        )}
+      </div>
+
       {/* Main Scrollable Chat Stream */}
       <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-4 sm:py-6">
         <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
@@ -349,21 +465,23 @@ export function ChatPage({ onSessionUpdated, health }) {
                   <img src="/logo.png" alt="NeuroRoute" className="h-8 w-8 sm:h-9 sm:w-9 object-contain" />
                 </div>
                 <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-heading px-2">
-                  Ask anything. NeuroRoute handles the rest.
+                  {routingMode === 'plus'
+                    ? 'Smarter teamwork for big tasks — faster answers at lower cost.'
+                    : 'Ask anything. NeuroRoute handles the rest.'}
                 </h1>
                 <p className="mx-auto max-w-xl text-xs sm:text-sm text-text-muted leading-relaxed px-2">
-                  Every prompt, PDF, image, or code snippet automatically triggers complexity estimation,
-                  BM25 RAG retrieval, deterministic tools, mathematical model selection, confidence gating,
-                  and automatic escalation in the background.
+                  {routingMode === 'plus'
+                    ? 'Instead of paying one huge, expensive AI to do everything, NeuroRoute Plus breaks big requests into smaller jobs — a fast, low-cost model handles the easy parts while a stronger model solves the hard parts at the same time, saving both money and wait time.'
+                    : 'Every prompt, PDF, image, or code snippet automatically triggers complexity estimation, BM25 RAG retrieval, deterministic tools, mathematical model selection, confidence gating, and automatic escalation in the background.'}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                {STARTER_PROMPTS.map((item) => (
+                {(routingMode === 'plus' ? PLUS_STARTER_PROMPTS : STARTER_PROMPTS).map((item) => (
                   <button
                     key={item.title}
                     type="button"
-                    onClick={() => handleSend(item.prompt)}
+                    onClick={() => handleSelectStarterPrompt(item.prompt)}
                     className="group rounded-xl border border-border-default bg-white p-3.5 hover:border-primary/40 hover:shadow-sm transition-all"
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -435,6 +553,13 @@ export function ChatPage({ onSessionUpdated, health }) {
                         <span className="font-mono tabular-nums">
                           Conf {((msg.confidence_score || 0) * 100).toFixed(0)}%
                         </span>
+                        {msg.route_trace?.cache_hit && (
+                          <StatusBadge tone="verified" showPip={false}>
+                            Cache Hit ({msg.route_trace.cache_match_type === 'semantic'
+                              ? `Semantic ${Math.round((msg.route_trace.cache_similarity || 0) * 100)}%`
+                              : 'Exact'} • $0.00)
+                          </StatusBadge>
+                        )}
                         {msg.route_trace?.plan?.manual_model_override && (
                           <StatusBadge tone="active" showPip={false}>
                             Manual Model
@@ -445,7 +570,15 @@ export function ChatPage({ onSessionUpdated, health }) {
                             Escalated from {msg.escalated_from_model}
                           </StatusBadge>
                         )}
-                        {!msg.escalated && msg.early_stopped && (
+                        {msg.route_trace?.mode === 'plus' && msg.route_trace?.branches?.length > 1 && (
+                          <StatusBadge tone="active" showPip={false}>
+                            {msg.route_trace.branches.length} Branches Parallel
+                            {msg.route_trace.parallel_time_saved_ms > 0
+                              ? ` (-${msg.route_trace.parallel_time_saved_ms}ms)`
+                              : ''}
+                          </StatusBadge>
+                        )}
+                        {!msg.route_trace?.cache_hit && !msg.escalated && msg.early_stopped && (
                           <StatusBadge tone="verified" showPip={false}>
                             Early Stopped
                           </StatusBadge>
@@ -560,16 +693,17 @@ export function ChatPage({ onSessionUpdated, health }) {
             )}
 
             <textarea
+              ref={inputRef}
               rows={2}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Message NeuroRoute... Attach PDFs, docs, code, images, or audio."
+              placeholder="Ask NeuroRoute"
               className="w-full resize-none bg-transparent px-2 py-1 text-base sm:text-sm text-text-heading placeholder:text-text-muted focus:outline-none"
             />
 
-            <div className="mt-1.5 flex items-end justify-between gap-2 px-1">
-              <div className="flex flex-1 min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
+              <div className="flex flex-1 min-w-0 flex-wrap items-center gap-1">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -581,58 +715,40 @@ export function ChatPage({ onSessionUpdated, health }) {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
+                  aria-label="Attach files"
                   title="Attach PDF, document, code, image, or audio"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 py-1.5 text-xs font-medium text-text-body hover:text-text-heading hover:bg-slate-100 transition-colors flex-shrink-0"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted hover:bg-slate-100 hover:text-text-heading transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
                 >
                   <Paperclip className="h-3.5 w-3.5" />
-                  <span>Attach</span>
                 </button>
 
-                <div className="flex items-center gap-1 text-[11px] text-text-muted min-w-0 max-w-full">
-                  <Cpu className="h-3 w-3 text-primary flex-shrink-0" />
-                  <span className="hidden sm:inline">Model:</span>
-                  <select
-                    value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
-                    aria-label="Select model"
-                    className="min-w-0 max-w-[165px] sm:max-w-[210px] rounded-md border border-border-default bg-surface-subtle px-2 py-1.5 sm:py-1 font-mono text-[11px] text-text-heading focus:border-primary/50 focus:outline-none"
-                  >
-                    <option value="">Auto (Adaptive Route)</option>
-                    {availableModels.map((m) => (
-                      <option key={m.model_id} value={m.model_id}>
-                        {m.display_name} ({m.provider} • {m.tier}
-                        {m.api_configured ? '' : ' • no key'})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <ComposerMenu
+                  value={selectedModel}
+                  onChange={setSelectedModel}
+                  options={modelOptions}
+                  icon={Cpu}
+                  triggerLabel={selectedModelObj ? selectedModelObj.display_name : 'Auto'}
+                  menuTitle="Choose Model"
+                  ariaLabel="Select model"
+                  align="left"
+                />
 
-                <div
-                  className={`flex items-center gap-1 text-[11px] text-text-muted transition-opacity min-w-0 ${
-                    selectedModel ? 'opacity-50' : ''
-                  }`}
+                <ComposerMenu
+                  value={priority}
+                  onChange={setPriority}
+                  options={priorityOptions}
+                  icon={Sparkles}
+                  triggerLabel={priority ? activePriorityLabel : 'Priority'}
+                  menuTitle="Routing Priority"
+                  ariaLabel="Routing priority"
+                  disabled={Boolean(selectedModel)}
                   title={
                     selectedModel
                       ? 'Priority scoring applies when Model is set to Auto'
                       : 'Select routing priority policy'
                   }
-                >
-                  <Sparkles className="h-3 w-3 text-primary flex-shrink-0" />
-                  <span className="hidden sm:inline">Priority:</span>
-                  <select
-                    value={priority}
-                    disabled={Boolean(selectedModel)}
-                    onChange={(e) => setPriority(e.target.value)}
-                    aria-label="Routing priority"
-                    className="rounded-md border border-border-default bg-surface-subtle px-2 py-1.5 sm:py-1 font-mono text-[11px] text-text-heading focus:border-primary/50 focus:outline-none disabled:cursor-not-allowed"
-                  >
-                    <option value="">Auto (Default)</option>
-                    <option value="balanced">Balanced</option>
-                    <option value="quality">Quality</option>
-                    <option value="speed">Speed</option>
-                    <option value="cost">Cost</option>
-                  </select>
-                </div>
+                  align="right"
+                />
               </div>
 
               <button
@@ -640,7 +756,7 @@ export function ChatPage({ onSessionUpdated, health }) {
                 disabled={sending || (!query.trim() && files.length === 0)}
                 onClick={() => handleSend()}
                 aria-label="Send message"
-                className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-white shadow-sm hover:bg-primary-hover disabled:opacity-40 disabled:pointer-events-none transition-all active:scale-95"
+                className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-sm hover:bg-primary-hover disabled:opacity-35 disabled:pointer-events-none transition-all active:scale-95"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
               </button>

@@ -12,9 +12,12 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.database.meta_cache import get_metadata_cache
 from app.database.models import ChatMessage, ChatSession, ModelSpec
 from app.database.session import SessionLocal, get_db
 from app.inference_engine.pipeline import AdaptiveInferencePipeline, PipelineOutput
+from app.inference_engine.plus_pipeline import NeuroRoutePlusPipeline
+from app.inference_engine.prompt_cache import get_prompt_cache
 from app.providers.base import ProviderConfigError, ProviderExecutionError
 from app.tools.file_parser import ParsedAttachment, parse_uploaded_file
 
@@ -221,6 +224,7 @@ async def send_message(
     session_uid: Optional[str] = Form(default=None),
     priority: Optional[str] = Form(default=None),
     model_id: Optional[str] = Form(default=None),
+    mode: str = Form(default="standard"),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
 ):
@@ -229,7 +233,8 @@ async def send_message(
         query=query, session_uid=session_uid, files=files, db=db
     )
 
-    pipeline = AdaptiveInferencePipeline(settings=settings)
+    is_plus = (mode or "").strip().lower() == "plus"
+    pipeline = NeuroRoutePlusPipeline(settings=settings) if is_plus else AdaptiveInferencePipeline(settings=settings)
     try:
         output = await pipeline.run(
             db=db,
@@ -271,6 +276,7 @@ async def stream_message(
     session_uid: Optional[str] = Form(default=None),
     priority: Optional[str] = Form(default=None),
     model_id: Optional[str] = Form(default=None),
+    mode: str = Form(default="standard"),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
 ):
@@ -281,6 +287,7 @@ async def stream_message(
     )
     sess_uid_val = sess.session_uid
     user_msg_payload = _serialize_message(user_msg)
+    is_plus = (mode or "").strip().lower() == "plus"
     db.commit()
 
     async def event_generator():
@@ -293,7 +300,11 @@ async def stream_message(
             stream_db = SessionLocal()
             try:
                 active_sess = stream_db.query(ChatSession).filter(ChatSession.session_uid == sess_uid_val).first()
-                pipeline = AdaptiveInferencePipeline(settings=settings)
+                pipeline = (
+                    NeuroRoutePlusPipeline(settings=settings)
+                    if is_plus
+                    else AdaptiveInferencePipeline(settings=settings)
+                )
                 output = await pipeline.run(
                     db=stream_db,
                     query=cleaned_query,
@@ -361,6 +372,10 @@ def submit_message_feedback(message_id: int, body: FeedbackRequest, db: Session 
 
     msg.user_feedback = body.rating
 
+    cache_uid = (msg.route_trace or {}).get("cache_entry_uid")
+    if body.rating == -1 and cache_uid:
+        get_prompt_cache().invalidate_entry(db, cache_uid)
+
     final_model_id = (msg.route_trace or {}).get("final_model_id")
     spec = None
     if final_model_id:
@@ -392,5 +407,6 @@ def submit_message_feedback(message_id: int, body: FeedbackRequest, db: Session 
         new_offset = spec.adaptive_score_offset
 
     db.commit()
+    get_metadata_cache().invalidate(db)
     db.refresh(msg)
     return {"message": _serialize_message(msg), "adaptive_offset": new_offset}

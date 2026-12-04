@@ -8,10 +8,18 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
+from app.database.meta_cache import get_metadata_cache
 from app.database.models import KnowledgeDocument, ModelSpec, ScoringPolicy
 from app.inference_engine.complexity_estimator import estimate_complexity
 from app.inference_engine.confidence_checker import evaluate_confidence
 from app.inference_engine.graph_planner import build_execution_plan
+from app.inference_engine.prompt_cache import (
+    CacheHitResult,
+    PromptCacheService,
+    build_scope_key,
+    get_prompt_cache,
+    is_cacheable_request,
+)
 from app.inference_engine.schemas import (
     ConfidenceReport,
     ExecutionPlan,
@@ -46,10 +54,153 @@ class AdaptiveInferencePipeline:
         registry: Optional[ProviderRegistry] = None,
         retriever: Optional[RagRetriever] = None,
         settings: Optional[Settings] = None,
+        prompt_cache: Optional[PromptCacheService] = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.registry = registry or get_provider_registry()
         self.retriever = retriever or RagRetriever()
+        self.prompt_cache = prompt_cache or get_prompt_cache()
+
+    def _build_cache_hit_output(
+        self,
+        *,
+        hit: CacheHitResult,
+        complexity: ComplexityAnalysis,
+        scope_key: str,
+        fast_latency_ms: int,
+    ) -> PipelineOutput:
+        entry = hit.entry
+        match_pct = int(round(hit.similarity * 100))
+        match_desc = "Exact match (100%)" if hit.match_type == "exact" else f"Semantic match ({match_pct}%)"
+
+        nodes = [
+            GraphNode(id="input", label="User Input", kind="input", status="executed", detail=entry.query_category),
+            GraphNode(
+                id="cache",
+                label="Cache Hit",
+                kind="cache",
+                status="cached",
+                latency_ms=fast_latency_ms,
+                cost_usd=0.0,
+                detail=f"{match_desc} • $0.00",
+            ),
+            GraphNode(
+                id="estimator",
+                label="Complexity Estimator",
+                kind="estimator",
+                status="pruned",
+                detail="Bypassed via Cache Hit",
+            ),
+            GraphNode(id="rag", label="RAG Retriever", kind="rag", status="pruned", detail="Bypassed via Cache Hit"),
+            GraphNode(id="tools", label="Deterministic Tools", kind="tool", status="pruned", detail="Bypassed via Cache Hit"),
+            GraphNode(
+                id="primary_model",
+                label=entry.model_name,
+                kind="model",
+                status="pruned",
+                detail="Skipped ($0.00 saved)",
+            ),
+            GraphNode(id="confidence", label="Confidence Gate", kind="confidence", status="pruned", detail="Cached verified confidence"),
+            GraphNode(id="verifier", label="Verifier Model", kind="verifier", status="pruned", detail="Bypassed via Cache Hit"),
+            GraphNode(
+                id="output",
+                label="Cached Output",
+                kind="output",
+                status="executed",
+                latency_ms=fast_latency_ms,
+                cost_usd=0.0,
+                detail=f"Served in {fast_latency_ms}ms ($0.00)",
+            ),
+        ]
+        edges = [
+            GraphEdge(id="e-in-cache", source="input", target="cache", active=True),
+            GraphEdge(
+                id="e-cache-out",
+                source="cache",
+                target="output",
+                label=f"Fast Path ({fast_latency_ms}ms · $0.00)",
+                active=True,
+            ),
+            GraphEdge(id="e-cache-est", source="cache", target="estimator", active=False),
+            GraphEdge(id="e-est-rag", source="estimator", target="rag", active=False),
+            GraphEdge(id="e-est-tools", source="estimator", target="tools", active=False),
+            GraphEdge(id="e-rag-model", source="rag", target="primary_model", active=False),
+            GraphEdge(id="e-tools-model", source="tools", target="primary_model", active=False),
+            GraphEdge(id="e-est-model", source="estimator", target="primary_model", active=False),
+            GraphEdge(id="e-model-conf", source="primary_model", target="confidence", active=False),
+            GraphEdge(id="e-conf-ver", source="confidence", target="verifier", active=False),
+            GraphEdge(id="e-conf-out", source="confidence", target="output", active=False),
+            GraphEdge(id="e-ver-out", source="verifier", target="output", active=False),
+        ]
+
+        plan = ExecutionPlan(
+            selected_model_id=entry.model_id,
+            selected_model_name=entry.model_name,
+            selected_provider=entry.provider,
+            selected_tier=entry.tier,
+            use_rag=False,
+            use_vision=False,
+            use_audio=False,
+            tools_to_invoke=[],
+            verify_with_second_model=False,
+            allocated_max_tokens=0,
+            allocated_budget_usd=0.0,
+            stopping_rule="prompt_cache_fast_path",
+            confidence_threshold=0.75,
+            ranking_priority="cache_fast_path",
+            manual_model_override=scope_key.replace("model:", "", 1) if scope_key.startswith("model:") else None,
+            weights={},
+            scored_candidates=[],
+            nodes=nodes,
+            edges=edges,
+        )
+        conf = ConfidenceReport(
+            score=entry.confidence_score,
+            threshold=0.75,
+            passed=True,
+            should_escalate=False,
+            early_stopped=True,
+            reasons=[f"Served from verified {hit.match_type} prompt cache ({match_pct}% match)"],
+            signals={"cache_hit": True, "match_type": hit.match_type, "similarity": hit.similarity},
+        )
+        steps = [
+            ExecutionStepRecord(
+                step_name=f"Prompt Cache Fast Path ({hit.match_type.title()})",
+                component_type="cache",
+                status="cached",
+                latency_ms=fast_latency_ms,
+                tokens_in=0,
+                tokens_out=0,
+                cost_usd=0.0,
+                detail=f"{match_desc}; bypassed LLM execution (originally verified by {entry.model_name})",
+            )
+        ]
+        trace = RouteTrace(
+            complexity=complexity,
+            plan=plan,
+            initial_confidence=conf,
+            final_confidence=conf,
+            steps=steps,
+            rag_chunks_used=[],
+            cache_hit=True,
+            cache_match_type=hit.match_type,
+            cache_similarity=hit.similarity,
+            cache_entry_uid=entry.cache_uid,
+            escalated=False,
+            final_model_id=entry.model_id,
+            final_model_name=entry.model_name,
+            final_provider=entry.provider,
+            final_tier=entry.tier,
+            early_stopped=True,
+            ttft_ms=fast_latency_ms,
+            total_latency_ms=fast_latency_ms,
+            total_input_tokens=0,
+            total_output_tokens=0,
+            total_cost_usd=0.0,
+            graph_nodes=nodes,
+            graph_edges=edges,
+        )
+        return PipelineOutput(answer_text=entry.answer_text, trace=trace)
 
     def _build_augmented_prompt(
         self,
@@ -180,9 +331,61 @@ class AdaptiveInferencePipeline:
             if on_event is not None:
                 await on_event(payload)
 
-        # Stage 1 & 2: Complexity estimation
+        # Stage 0: Ultra-fast Exact / Semantic Prompt Cache Lookup (< 15ms, $0.00)
+        complexity_pre = estimate_complexity(query, parsed_items, has_knowledge_base_docs=True)
+        scope_key = build_scope_key(model_override)
+        cacheable = is_cacheable_request(
+            query=query,
+            attachments=parsed_items,
+            history=history or [],
+            complexity=complexity_pre,
+        )
+        cache_miss_ms = 0
+        if cacheable:
+            cache_lookup_start = time.perf_counter()
+            cache_hit = self.prompt_cache.lookup(db=db, query=query, scope_key=scope_key)
+            if cache_hit is not None:
+                fast_latency_ms = max(1, int(round((time.perf_counter() - pipeline_start) * 1000)))
+                output = self._build_cache_hit_output(
+                    hit=cache_hit,
+                    complexity=complexity_pre,
+                    scope_key=scope_key,
+                    fast_latency_ms=fast_latency_ms,
+                )
+                match_pct = int(round(cache_hit.similarity * 100))
+                await _emit({
+                    "type": "stage",
+                    "stage": "cache",
+                    "status": "done",
+                    "label": f"Cache Hit ({cache_hit.match_type} {match_pct}%) • {fast_latency_ms}ms • $0.00",
+                })
+                await _emit({"type": "token", "delta": output.answer_text})
+                self.prompt_cache.flush_hit_db(db, cache_hit.entry.cache_uid)
+                return output
+            cache_miss_ms = max(1, int(round((time.perf_counter() - cache_lookup_start) * 1000)))
+            steps.append(
+                ExecutionStepRecord(
+                    step_name="Prompt Cache Lookup",
+                    component_type="cache",
+                    status="pruned",
+                    latency_ms=cache_miss_ms,
+                    detail="Cache miss — continuing adaptive inference",
+                )
+            )
+        else:
+            steps.append(
+                ExecutionStepRecord(
+                    step_name="Prompt Cache Lookup",
+                    component_type="cache",
+                    status="pruned",
+                    latency_ms=0,
+                    detail="Cache bypassed (attachments, live web lookup, or follow-up turn)",
+                )
+            )
+
+        # Stage 1 & 2: Complexity estimation (reads pre-warmed metadata cache for 0ms DB overhead)
         est_start = time.perf_counter()
-        has_kb = db.query(KnowledgeDocument.id).first() is not None
+        models, policy, has_kb = get_metadata_cache().get_bundle(db, priority_override=priority_override)
         complexity = estimate_complexity(query, parsed_items, has_knowledge_base_docs=has_kb)
         est_ms = max(1, int(round((time.perf_counter() - est_start) * 1000)))
         steps.append(
@@ -200,13 +403,6 @@ class AdaptiveInferencePipeline:
             "status": "done",
             "label": f"Complexity: {complexity.difficulty} ({complexity.score:.2f}) • {complexity.query_category}",
         })
-
-        # Load models & policy
-        models = db.query(ModelSpec).all()
-        if priority_override:
-            policy = db.query(ScoringPolicy).filter(ScoringPolicy.priority_name == priority_override).first()
-        else:
-            policy = db.query(ScoringPolicy).filter(ScoringPolicy.is_default.is_(True)).first()
 
         # Stage 3: Model/Tool Graph Generation
         plan = build_execution_plan(
@@ -554,18 +750,13 @@ class AdaptiveInferencePipeline:
 
         early_stopped = (not escalated) and initial_conf.early_stopped
 
-        # Self-optimization telemetry update (automatically adjusts future routing score offsets)
-        primary_spec.total_runs = (primary_spec.total_runs or 0) + 1
-        if escalated and initial_conf.should_escalate:
-            primary_spec.escalation_count = (primary_spec.escalation_count or 0) + 1
-            primary_spec.adaptive_score_offset = max(
-                -10.0, min(10.0, round((primary_spec.adaptive_score_offset or 0.0) - 0.30, 2))
-            )
-        elif early_stopped:
-            primary_spec.adaptive_score_offset = max(
-                -10.0, min(10.0, round((primary_spec.adaptive_score_offset or 0.0) + 0.15, 2))
-            )
-        db.add(primary_spec)
+        # Self-optimization telemetry update (single DB update + L1 sync)
+        get_metadata_cache().record_model_telemetry(
+            db,
+            primary_spec.model_id,
+            escalated=bool(escalated and initial_conf.should_escalate),
+            early_stopped=early_stopped,
+        )
 
         if not escalated:
             await _emit({
@@ -588,9 +779,33 @@ class AdaptiveInferencePipeline:
                 )
             )
 
+        # Store high-confidence, non-escalated-pending answer in Exact/Semantic Prompt Cache
+        cache_entry_uid: Optional[str] = None
+        if (
+            cacheable
+            and final_conf.score >= max(0.75, plan.confidence_threshold)
+            and not final_conf.should_escalate
+            and (final_text or "").strip()
+        ):
+            stored = self.prompt_cache.store(
+                db=db,
+                query=query,
+                scope_key=scope_key,
+                requires_rag=complexity.requires_rag,
+                answer_text=final_text,
+                model_id=final_spec.model_id,
+                model_name=final_spec.display_name,
+                provider=final_spec.provider,
+                tier=final_spec.tier,
+                complexity=complexity,
+                confidence_score=final_conf.score,
+            )
+            if stored is not None:
+                cache_entry_uid = stored.cache_uid
+
         wall_clock_ms = max(1, int(round((time.perf_counter() - pipeline_start) * 1000)))
         component_latency_sum = (
-            est_ms + rag_latency_ms + tools_latency_ms + primary_result.latency_ms + verifier_latency_ms
+            cache_miss_ms + est_ms + rag_latency_ms + tools_latency_ms + primary_result.latency_ms + verifier_latency_ms
         )
         total_latency_ms = max(wall_clock_ms, component_latency_sum)
         graph_nodes, graph_edges = self._update_dag_after_execution(
@@ -624,6 +839,8 @@ class AdaptiveInferencePipeline:
                 }
                 for c in rag_chunks
             ],
+            cache_hit=False,
+            cache_entry_uid=cache_entry_uid,
             escalated=escalated,
             escalated_from_model=escalated_from_model,
             final_model_id=final_spec.model_id,

@@ -5,8 +5,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database.models import ModelSpec, ScoringPolicy
+from app.database.meta_cache import get_metadata_cache
+from app.database.models import ModelSpec, PromptCacheEntry, ScoringPolicy
 from app.database.session import get_db
+from app.inference_engine.prompt_cache import get_prompt_cache
 from app.providers.registry import get_provider_registry
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -30,10 +32,16 @@ def get_system_settings(db: Session = Depends(get_db)) -> dict:
     registry = get_provider_registry()
     models = db.query(ModelSpec).order_by(ModelSpec.capability_score.desc()).all()
     policies = db.query(ScoringPolicy).order_by(ScoringPolicy.id.asc()).all()
+    cache_entries = db.query(PromptCacheEntry).all()
+    cache_hits = sum(int(e.hit_count or 0) for e in cache_entries)
 
     return {
         "database_backend": cfg.database_backend,
         "connected_providers": registry.configured_status(),
+        "cache_stats": {
+            "entry_count": len(cache_entries),
+            "total_hits": cache_hits,
+        },
         "models": [
             {
                 "model_id": m.model_id,
@@ -79,6 +87,7 @@ def toggle_model(model_id: str, body: ModelToggleRequest, db: Session = Depends(
         raise HTTPException(status_code=404, detail=f"Model '{model_id}' not found.")
     model.is_enabled = body.is_enabled
     db.commit()
+    get_metadata_cache().invalidate(db)
     db.refresh(model)
     return {"model_id": model.model_id, "is_enabled": model.is_enabled}
 
@@ -113,6 +122,7 @@ def update_policy(body: PolicyUpdateRequest, db: Session = Depends(get_db)) -> d
         policy.is_default = True
 
     db.commit()
+    get_metadata_cache().invalidate(db)
     db.refresh(policy)
     return {
         "policy": {
@@ -124,3 +134,10 @@ def update_policy(body: PolicyUpdateRequest, db: Session = Depends(get_db)) -> d
             "is_default": policy.is_default,
         }
     }
+
+
+@router.delete("/cache")
+def clear_prompt_cache(db: Session = Depends(get_db)) -> dict:
+    cleared = get_prompt_cache().clear_all(db)
+    db.commit()
+    return {"cleared": cleared}

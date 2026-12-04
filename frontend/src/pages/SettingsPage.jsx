@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { KeyRound, Loader2, Save, Settings as SettingsIcon } from 'lucide-react'
+import { KeyRound, Loader2, Save, Settings as SettingsIcon, Trash2, Zap } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { Button } from '../components/Button'
 import { StatusBadge } from '../components/StatusBadge'
@@ -9,6 +9,7 @@ export function SettingsPage() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [savingPolicy, setSavingPolicy] = useState(false)
+  const [clearingCache, setClearingCache] = useState(false)
   const [policyForm, setPolicyForm] = useState({
     priority_name: 'balanced',
     weight_capability: 0.4,
@@ -84,6 +85,19 @@ export function SettingsPage() {
     }
   }
 
+  const handleClearCache = async () => {
+    setClearingCache(true)
+    try {
+      const res = await neurorouteApi.clearCache()
+      toast.success('Prompt cache cleared', `Removed ${res.cleared} cached entry(s).`)
+      await loadSettings()
+    } catch (err) {
+      toast.error('Failed to clear cache', extractApiError(err))
+    } finally {
+      setClearingCache(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 p-10 text-xs text-text-muted">
@@ -135,6 +149,42 @@ export function SettingsPage() {
               )
             })}
           </div>
+        </section>
+
+        {/* Prompt Cache Fast Path Stats */}
+        <section className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Zap className="h-4 w-4 text-teal-600" />
+              <h2 className="text-sm font-semibold text-text-heading">
+                Exact / Semantic Prompt Cache Fast Path
+              </h2>
+              <StatusBadge tone="verified" showPip={false}>
+                &lt; 15 ms · $0.00
+              </StatusBadge>
+            </div>
+            <p className="text-xs text-text-muted">
+              High-confidence answers are cached in PostgreSQL/SQLite so repeat or near-identical prompts short-circuit before calling any LLM.{' '}
+              <span className="font-mono text-text-heading font-medium">
+                {data?.cache_stats?.entry_count ?? 0} cached
+              </span>{' '}
+              •{' '}
+              <span className="font-mono text-text-heading font-medium">
+                {data?.cache_stats?.total_hits ?? 0} hits
+              </span>
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleClearCache}
+            loading={clearingCache}
+            disabled={(data?.cache_stats?.entry_count ?? 0) === 0}
+            className="w-full sm:w-auto flex-shrink-0"
+          >
+            <Trash2 className="h-3.5 w-3.5 text-state-breach" />
+            Clear Cache
+          </Button>
         </section>
 
         {/* Scoring Policy Form */}
