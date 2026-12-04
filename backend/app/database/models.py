@@ -151,6 +151,8 @@ class ScoringPolicy(Base):
     weight_latency: Mapped[float] = mapped_column(Float, nullable=False)
     weight_cost: Mapped[float] = mapped_column(Float, nullable=False)
     confidence_threshold: Mapped[float] = mapped_column(Float, default=0.75, nullable=False)
+    max_budget_per_query_usd: Mapped[float] = mapped_column(Float, default=0.02, nullable=False)
+    approval_mode: Mapped[str] = mapped_column(String(40), default="auto", nullable=False)  # auto | ask_expensive
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 

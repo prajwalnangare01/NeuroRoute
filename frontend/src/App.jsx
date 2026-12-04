@@ -1,16 +1,41 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
 import { neurorouteApi } from './api/client'
 import { AppShell } from './components/AppShell'
 import { ToastProvider, useToast } from './context/ToastContext'
+import { AboutPage } from './pages/AboutPage'
 import { BenchmarkPage } from './pages/BenchmarkPage'
 import { ChatPage } from './pages/ChatPage'
+import { ImpactPage } from './pages/ImpactPage'
 import { KnowledgePage } from './pages/KnowledgePage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { evictCachedSession, prefetchSession } from './utils/sessionCache'
+
+const SESSIONS_CACHE_KEY = 'neuroroute_sessions_cache'
+const HEALTH_CACHE_KEY = 'neuroroute_health_cache'
+
+function readJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeJsonStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
 
 function NeuroRouteAppContent() {
-  const [sessions, setSessions] = useState([])
-  const [health, setHealth] = useState(null)
+  const [sessions, setSessions] = useState(() => readJsonStorage(SESSIONS_CACHE_KEY, []))
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [health, setHealth] = useState(() => readJsonStorage(HEALTH_CACHE_KEY, null))
   const navigate = useNavigate()
   const location = useLocation()
   const toast = useToast()
@@ -20,16 +45,30 @@ function NeuroRouteAppContent() {
     : null
 
   const refreshSidebar = useCallback(async () => {
-    try {
-      const [sessRes, healthRes] = await Promise.all([
-        neurorouteApi.listSessions(),
-        neurorouteApi.getHealth(),
-      ])
-      setSessions(sessRes.sessions || [])
-      setHealth(healthRes)
-    } catch {
-      // Backend might still be starting up; individual pages surface actionable errors.
-    }
+    neurorouteApi
+      .listSessions()
+      .then((sessRes) => {
+        const next = sessRes.sessions || []
+        setSessions(next)
+        writeJsonStorage(SESSIONS_CACHE_KEY, next)
+        for (const sess of next.slice(0, 3)) {
+          prefetchSession(sess.session_uid, sess.updated_at)
+        }
+      })
+      .catch(() => {
+        // Backend might still be starting up; individual pages surface actionable errors.
+      })
+      .finally(() => {
+        setSessionsLoading(false)
+      })
+
+    neurorouteApi
+      .getHealth()
+      .then((healthRes) => {
+        setHealth(healthRes)
+        writeJsonStorage(HEALTH_CACHE_KEY, healthRes)
+      })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -40,23 +79,33 @@ function NeuroRouteAppContent() {
     if (!updatedSession) return
     setSessions((prev) => {
       const filtered = prev.filter((s) => s.session_uid !== updatedSession.session_uid)
-      return [updatedSession, ...filtered]
+      const next = [updatedSession, ...filtered]
+      writeJsonStorage(SESSIONS_CACHE_KEY, next)
+      return next
     })
   }, [])
 
   const handleDeleteSession = async (uid) => {
     try {
       await neurorouteApi.deleteSession(uid)
-      setSessions((prev) => prev.filter((s) => s.session_uid !== uid))
+      evictCachedSession(uid)
+      setSessions((prev) => {
+        const next = prev.filter((s) => s.session_uid !== uid)
+        writeJsonStorage(SESSIONS_CACHE_KEY, next)
+        return next
+      })
       if (activeSessionUid === uid) navigate('/')
+      return true
     } catch {
       toast.error('Delete failed', 'Could not delete conversation.')
+      return false
     }
   }
 
   return (
     <AppShell
       sessions={sessions}
+      sessionsLoading={sessionsLoading}
       activeSessionUid={activeSessionUid}
       health={health}
       onNewChat={() => navigate('/')}
@@ -68,10 +117,12 @@ function NeuroRouteAppContent() {
           path="/chat/:sessionUid"
           element={<ChatPage onSessionUpdated={handleSessionUpdated} health={health} />}
         />
+        <Route path="/about" element={<AboutPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
         <Route path="/benchmarks" element={<BenchmarkPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/impact" element={<ImpactPage />} />
+        <Route path="/settings" element={<SettingsPage onSettingsUpdated={refreshSidebar} />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>
   )

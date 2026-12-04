@@ -9,6 +9,7 @@ from app.api import (
     benchmarks_router,
     chat_router,
     health_router,
+    impact_router,
     knowledge_router,
     settings_router,
 )
@@ -25,9 +26,14 @@ async def lifespan(_: FastAPI):
     init_db()
     db = SessionLocal()
     try:
+        from app.api.chat import list_sessions
+        from app.api.impact import get_usage_impact
+
         seed_initial_data(db)
         get_metadata_cache().warm(db)
         get_prompt_cache().warm(db)
+        list_sessions(db)
+        get_usage_impact(db)
     finally:
         db.close()
 
@@ -69,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(chat_router)
     app.include_router(knowledge_router)
     app.include_router(benchmarks_router)
+    app.include_router(impact_router)
     app.include_router(settings_router)
     return app
 

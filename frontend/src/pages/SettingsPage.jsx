@@ -1,29 +1,71 @@
-import React, { useEffect, useState } from 'react'
-import { KeyRound, Loader2, Save, Settings as SettingsIcon, Trash2, Zap } from 'lucide-react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Coins, KeyRound, Loader2, Pencil, Save, Settings as SettingsIcon, ShieldAlert, Trash2, X, Zap } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { Button } from '../components/Button'
 import { StatusBadge } from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
+import { fetchSettingsCached, getCachedSettings, setCachedSettings } from '../utils/settingsCache'
 
-export function SettingsPage() {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+const BUDGET_PRESETS = [
+  { id: 'auto', label: 'Auto ($0.020)', value: 0.02 },
+  { id: 'low', label: 'Ultra-Low ($0.0005)', value: 0.0005 },
+  { id: 'economy', label: 'Economy ($0.002)', value: 0.002 },
+  { id: 'balanced', label: 'Balanced ($0.010)', value: 0.01 },
+  { id: 'extended', label: 'Extended ($0.050)', value: 0.05 },
+]
+
+export function SettingsPage({ onSettingsUpdated }) {
+  const initialCached = getCachedSettings()
+  const [data, setData] = useState(initialCached)
+  const [loading, setLoading] = useState(!initialCached)
+  const [isEditingPolicy, setIsEditingPolicy] = useState(false)
   const [savingPolicy, setSavingPolicy] = useState(false)
+  const [savingControls, setSavingControls] = useState(false)
   const [clearingCache, setClearingCache] = useState(false)
-  const [policyForm, setPolicyForm] = useState({
-    priority_name: 'balanced',
-    weight_capability: 0.4,
-    weight_latency: 0.3,
-    weight_cost: 0.3,
-    confidence_threshold: 0.75,
+  const [customBudgetOpen, setCustomBudgetOpen] = useState(() => {
+    if (!initialCached?.execution_controls) return false
+    const loadedBudget = Number(initialCached.execution_controls.max_budget_per_query_usd ?? 0.02)
+    return !BUDGET_PRESETS.some((p) => Math.abs(p.value - loadedBudget) < 1e-6)
   })
+  const [controlsForm, setControlsForm] = useState(() => ({
+    max_budget_per_query_usd: Number(initialCached?.execution_controls?.max_budget_per_query_usd ?? 0.02),
+    approval_mode: initialCached?.execution_controls?.approval_mode || 'auto',
+  }))
+  const [policyForm, setPolicyForm] = useState(() => {
+    const active = (initialCached?.policies || []).find((p) => p.is_default) || initialCached?.policies?.[0]
+    return active
+      ? {
+          priority_name: active.priority_name,
+          weight_capability: active.weight_capability,
+          weight_latency: active.weight_latency,
+          weight_cost: active.weight_cost,
+          confidence_threshold: active.confidence_threshold,
+        }
+      : {
+          priority_name: 'balanced',
+          weight_capability: 0.4,
+          weight_latency: 0.3,
+          weight_cost: 0.3,
+          confidence_threshold: 0.75,
+        }
+  })
+  const isEditingPolicyRef = useRef(false)
+  isEditingPolicyRef.current = isEditingPolicy
   const toast = useToast()
 
-  const loadSettings = async () => {
-    setLoading(true)
-    try {
-      const res = await neurorouteApi.getSettings()
-      setData(res)
+  const applySettingsData = useCallback((res) => {
+    if (!res) return
+    setData(res)
+    if (res.execution_controls) {
+      const loadedBudget = Number(res.execution_controls.max_budget_per_query_usd ?? 0.02)
+      const isPreset = BUDGET_PRESETS.some((p) => Math.abs(p.value - loadedBudget) < 1e-6)
+      setControlsForm({
+        max_budget_per_query_usd: loadedBudget,
+        approval_mode: res.execution_controls.approval_mode || 'auto',
+      })
+      setCustomBudgetOpen(!isPreset)
+    }
+    if (!isEditingPolicyRef.current) {
       const active = (res.policies || []).find((p) => p.is_default) || res.policies?.[0]
       if (active) {
         setPolicyForm({
@@ -34,24 +76,39 @@ export function SettingsPage() {
           confidence_threshold: active.confidence_threshold,
         })
       }
-    } catch (err) {
-      toast.error('Could not load settings', extractApiError(err))
-    } finally {
-      setLoading(false)
     }
-  }
+  }, [])
+
+  const loadSettings = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true)
+      try {
+        const res = await fetchSettingsCached()
+        applySettingsData(res)
+      } catch (err) {
+        if (!silent) toast.error('Could not load settings', extractApiError(err))
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [applySettingsData, toast]
+  )
 
   useEffect(() => {
-    loadSettings()
-  }, [])
+    loadSettings({ silent: Boolean(getCachedSettings()) })
+  }, [loadSettings])
 
   const handleToggleModel = async (modelId, currentEnabled) => {
     try {
       await neurorouteApi.toggleModel(modelId, !currentEnabled)
-      setData((prev) => ({
-        ...prev,
-        models: prev.models.map((m) => (m.model_id === modelId ? { ...m, is_enabled: !currentEnabled } : m)),
-      }))
+      setData((prev) => {
+        const next = {
+          ...prev,
+          models: prev.models.map((m) => (m.model_id === modelId ? { ...m, is_enabled: !currentEnabled } : m)),
+        }
+        setCachedSettings(next)
+        return next
+      })
       toast.success('Model updated', `${modelId} is now ${!currentEnabled ? 'enabled' : 'disabled'}`)
     } catch (err) {
       toast.error('Failed to update model', extractApiError(err))
@@ -71,17 +128,81 @@ export function SettingsPage() {
     }
   }
 
+  const handleCancelEditPolicy = () => {
+    const active = (data?.policies || []).find((p) => p.is_default) || data?.policies?.[0]
+    if (active) {
+      setPolicyForm({
+        priority_name: active.priority_name,
+        weight_capability: active.weight_capability,
+        weight_latency: active.weight_latency,
+        weight_cost: active.weight_cost,
+        confidence_threshold: active.confidence_threshold,
+      })
+    }
+    setIsEditingPolicy(false)
+  }
+
   const handleSavePolicy = async (e) => {
     e.preventDefault()
+    if (!isEditingPolicy) return
     setSavingPolicy(true)
     try {
-      const res = await neurorouteApi.updatePolicy(policyForm)
+      const res = await neurorouteApi.updatePolicy({
+        ...policyForm,
+        max_budget_per_query_usd: Number(controlsForm.max_budget_per_query_usd),
+        approval_mode: controlsForm.approval_mode,
+      })
       toast.success('Routing policy saved', `Default priority: ${res.policy.priority_name}`)
-      await loadSettings()
+      isEditingPolicyRef.current = false
+      setIsEditingPolicy(false)
+      await loadSettings({ silent: true })
+      if (onSettingsUpdated) onSettingsUpdated()
     } catch (err) {
       toast.error('Failed to save policy', extractApiError(err))
     } finally {
       setSavingPolicy(false)
+    }
+  }
+
+  const persistControls = async (nextControls, { closeCustom = false, kind = 'budget' } = {}) => {
+    setControlsForm(nextControls)
+    setSavingControls(true)
+    try {
+      const res = await neurorouteApi.updateExecutionControls({
+        max_budget_per_query_usd: Number(nextControls.max_budget_per_query_usd),
+        approval_mode: nextControls.approval_mode,
+      })
+      const ctrl = res.execution_controls
+      setControlsForm({
+        max_budget_per_query_usd: Number(ctrl.max_budget_per_query_usd),
+        approval_mode: ctrl.approval_mode,
+      })
+      setData((prev) => {
+        if (!prev) return prev
+        const next = { ...prev, execution_controls: ctrl }
+        setCachedSettings(next)
+        return next
+      })
+      if (closeCustom) {
+        const isPreset = BUDGET_PRESETS.some((p) => Math.abs(p.value - Number(ctrl.max_budget_per_query_usd)) < 1e-6)
+        setCustomBudgetOpen(!isPreset)
+      }
+      if (kind === 'permission') {
+        toast.success(
+          'Permission mode updated',
+          ctrl.approval_mode === 'ask_expensive' ? 'Ask If Over Budget' : 'Auto'
+        )
+      } else {
+        toast.success('Budget updated', `Cap set to $${ctrl.max_budget_per_query_usd.toFixed(4)} per query`)
+      }
+      if (onSettingsUpdated) onSettingsUpdated()
+    } catch (err) {
+      toast.error(
+        kind === 'permission' ? 'Failed to update permission mode' : 'Failed to update budget',
+        extractApiError(err)
+      )
+    } finally {
+      setSavingControls(false)
     }
   }
 
@@ -90,7 +211,7 @@ export function SettingsPage() {
     try {
       const res = await neurorouteApi.clearCache()
       toast.success('Prompt cache cleared', `Removed ${res.cleared} cached entry(s).`)
-      await loadSettings()
+      await loadSettings({ silent: true })
     } catch (err) {
       toast.error('Failed to clear cache', extractApiError(err))
     } finally {
@@ -187,83 +308,233 @@ export function SettingsPage() {
           </Button>
         </section>
 
+        {/* Section 1: Budget per Query (Standalone Section) */}
+        <section className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <Coins className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-semibold text-text-heading">Budget per Query</h2>
+              <StatusBadge tone="active" showPip={false}>
+                Cap: ${Number(controlsForm.max_budget_per_query_usd || 0.02).toFixed(4)}
+              </StatusBadge>
+            </div>
+            <p className="text-xs text-text-muted">
+              Defaults to Auto ($0.020 cap). Queries whose suggested model fits inside your budget run automatically; lower budgets restrict or pause higher-cost models.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <select
+              aria-label="Budget per Query preset"
+              disabled={savingControls}
+              value={
+                customBudgetOpen
+                  ? 'custom'
+                  : BUDGET_PRESETS.find(
+                      (p) => Math.abs(p.value - Number(controlsForm.max_budget_per_query_usd)) < 1e-6
+                    )?.id || 'custom'
+              }
+              onChange={(e) => {
+                const val = e.target.value
+                if (val === 'custom') {
+                  setCustomBudgetOpen(true)
+                  return
+                }
+                const preset = BUDGET_PRESETS.find((p) => p.id === val)
+                if (preset) {
+                  setCustomBudgetOpen(false)
+                  persistControls(
+                    { ...controlsForm, max_budget_per_query_usd: preset.value },
+                    { closeCustom: true, kind: 'budget' }
+                  )
+                }
+              }}
+              className="rounded-lg border border-border-default bg-white px-3 py-1.5 text-xs font-medium text-text-heading shadow-sm focus:border-primary focus:outline-none"
+            >
+              {BUDGET_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+              <option value="custom">Custom USD...</option>
+            </select>
+
+            {customBudgetOpen && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  persistControls(controlsForm, { closeCustom: true, kind: 'budget' })
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="number"
+                  step="0.0001"
+                  min="0.0001"
+                  max="1"
+                  value={controlsForm.max_budget_per_query_usd}
+                  onChange={(e) =>
+                    setControlsForm((prev) => ({ ...prev, max_budget_per_query_usd: Number(e.target.value) }))
+                  }
+                  aria-label="Custom budget USD"
+                  className="w-24 rounded-lg border border-border-default px-2.5 py-1.5 font-mono text-xs text-text-heading"
+                />
+                <Button type="submit" size="sm" loading={savingControls}>
+                  Apply
+                </Button>
+              </form>
+            )}
+          </div>
+        </section>
+
+        {/* Section 2: Permission Mode (Standalone Section) */}
+        <section className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-semibold text-text-heading">Permission Mode</h2>
+              <StatusBadge tone={controlsForm.approval_mode === 'ask_expensive' ? 'risk' : 'verified'}>
+                {controlsForm.approval_mode === 'ask_expensive' ? 'Ask If Over Budget' : 'Auto'}
+              </StatusBadge>
+            </div>
+            <p className="text-xs text-text-muted">
+              {controlsForm.approval_mode === 'ask_expensive'
+                ? 'Runs automatically whenever your budget covers the suggested model; asks permission above the Chat box only when a task needs a higher model costing more than your budget.'
+                : 'Always runs automatically within your budget cap without pausing for confirmation.'}
+            </p>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Execution Permission Mode"
+            className="inline-flex self-start sm:self-auto rounded-lg border border-border-default bg-surface-subtle p-1 flex-shrink-0"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={controlsForm.approval_mode === 'auto'}
+              disabled={savingControls}
+              onClick={() => {
+                if (controlsForm.approval_mode !== 'auto') {
+                  persistControls({ ...controlsForm, approval_mode: 'auto' }, { kind: 'permission' })
+                }
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                controlsForm.approval_mode === 'auto'
+                  ? 'bg-white text-emerald-700 border border-emerald-200 shadow-sm'
+                  : 'text-text-muted hover:text-text-heading border border-transparent'
+              }`}
+            >
+              Auto
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={controlsForm.approval_mode === 'ask_expensive'}
+              disabled={savingControls}
+              onClick={() => {
+                if (controlsForm.approval_mode !== 'ask_expensive') {
+                  persistControls({ ...controlsForm, approval_mode: 'ask_expensive' }, { kind: 'permission' })
+                }
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                controlsForm.approval_mode === 'ask_expensive'
+                  ? 'bg-white text-amber-700 border border-amber-200 shadow-sm'
+                  : 'text-text-muted hover:text-text-heading border border-transparent'
+              }`}
+            >
+              Ask If Over Budget
+            </button>
+          </div>
+        </section>
+
         {/* Scoring Policy Form */}
         <section className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-text-heading">Default Mathematical Routing Policy</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {(data?.policies || []).map((p) => (
-                <button
-                  key={p.priority_name}
-                  type="button"
-                  onClick={() => handleSelectPreset(p.priority_name)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium border transition-colors ${
-                    policyForm.priority_name === p.priority_name
-                      ? 'bg-sky-50 text-primary border-sky-300'
-                      : 'bg-surface-subtle text-text-body border-border-default hover:bg-slate-100'
-                  }`}
-                >
-                  {p.priority_name}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-text-heading">Default Mathematical Routing Policy</h2>
+              {(() => {
+                const defaultPolicy = (data?.policies || []).find((p) => p.is_default)
+                if (defaultPolicy && policyForm.priority_name !== defaultPolicy.priority_name && !isEditingPolicy) {
+                  return (
+                    <span className="font-mono text-[11px] text-text-muted">
+                      (Previewing {policyForm.priority_name} · Saved default: {defaultPolicy.priority_name})
+                    </span>
+                  )
+                }
+                return null
+              })()}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(data?.policies || []).map((p) => (
+                  <button
+                    key={p.priority_name}
+                    type="button"
+                    onClick={() => handleSelectPreset(p.priority_name)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium border transition-colors ${
+                      policyForm.priority_name === p.priority_name
+                        ? 'bg-sky-50 text-primary border-sky-300'
+                        : 'bg-surface-subtle text-text-body border-border-default hover:bg-slate-100'
+                    }`}
+                  >
+                    {p.priority_name}
+                    {p.is_default ? ' • default' : ''}
+                  </button>
+                ))}
+              </div>
+              {!isEditingPolicy && (
+                <Button variant="secondary" size="sm" onClick={() => setIsEditingPolicy(true)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              )}
             </div>
           </div>
 
           <form onSubmit={handleSavePolicy} className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 items-end">
-            <div>
-              <label className="block text-xs font-medium text-text-muted mb-1">Capability Weight</label>
-              <input
-                type="number"
-                step="0.05"
-                min="0"
-                max="1"
-                value={policyForm.weight_capability}
-                onChange={(e) => setPolicyForm({ ...policyForm, weight_capability: Number(e.target.value) })}
-                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-text-muted mb-1">Latency Weight</label>
-              <input
-                type="number"
-                step="0.05"
-                min="0"
-                max="1"
-                value={policyForm.weight_latency}
-                onChange={(e) => setPolicyForm({ ...policyForm, weight_latency: Number(e.target.value) })}
-                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-text-muted mb-1">Cost Weight</label>
-              <input
-                type="number"
-                step="0.05"
-                min="0"
-                max="1"
-                value={policyForm.weight_cost}
-                onChange={(e) => setPolicyForm({ ...policyForm, weight_cost: Number(e.target.value) })}
-                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-text-muted mb-1">Confidence Threshold</label>
-              <input
-                type="number"
-                step="0.05"
-                min="0.3"
-                max="0.98"
-                value={policyForm.confidence_threshold}
-                onChange={(e) => setPolicyForm({ ...policyForm, confidence_threshold: Number(e.target.value) })}
-                className="w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs text-text-heading"
-              />
-            </div>
-            <div className="col-span-2 sm:col-span-4 flex justify-end">
-              <Button type="submit" loading={savingPolicy} className="w-full sm:w-auto">
-                <Save className="h-4 w-4" />
-                Save Default Policy
-              </Button>
-            </div>
+            {[
+              { key: 'weight_capability', label: 'Capability Weight', min: 0, max: 1 },
+              { key: 'weight_latency', label: 'Latency Weight', min: 0, max: 1 },
+              { key: 'weight_cost', label: 'Cost Weight', min: 0, max: 1 },
+              { key: 'confidence_threshold', label: 'Confidence Threshold', min: 0.3, max: 0.98 },
+            ].map((field) => (
+              <div key={field.key}>
+                <label className="block text-xs font-medium text-text-muted mb-1">{field.label}</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min={field.min}
+                  max={field.max}
+                  disabled={!isEditingPolicy}
+                  value={policyForm[field.key]}
+                  onChange={(e) => setPolicyForm({ ...policyForm, [field.key]: Number(e.target.value) })}
+                  className={`w-full rounded-lg border border-border-default px-3 py-2 font-mono text-xs ${
+                    isEditingPolicy
+                      ? 'bg-white text-text-heading'
+                      : 'bg-surface-subtle text-text-muted cursor-not-allowed'
+                  }`}
+                />
+              </div>
+            ))}
+            {isEditingPolicy && (
+              <div className="col-span-2 sm:col-span-4 flex flex-col-reverse sm:flex-row justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleCancelEditPolicy}
+                  disabled={savingPolicy}
+                  className="w-full sm:w-auto"
+                >
+                  <X className="h-4 w-4" />
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" loading={savingPolicy} className="w-full sm:w-auto">
+                  <Save className="h-4 w-4" />
+                  Save Default Policy
+                </Button>
+              </div>
+            )}
           </form>
         </section>
 
@@ -332,7 +603,7 @@ export function SettingsPage() {
                   <th className="px-4 py-3">Tier</th>
                   <th className="px-4 py-3">Modalities</th>
                   <th className="px-4 py-3">Capability (Offset)</th>
-                  <th className="px-4 py-3">Feedback / Esc</th>
+                  <th className="px-4 py-3">Runs / Escalations</th>
                   <th className="px-4 py-3">Est. TTFT</th>
                   <th className="px-4 py-3">Price / 1M (In / Out)</th>
                   <th className="px-4 py-3">Status</th>
@@ -368,7 +639,7 @@ export function SettingsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-text-muted tabular-nums">
-                      +{m.positive_feedback_count || 0} / -{m.negative_feedback_count || 0} ({m.escalation_count || 0} esc)
+                      {m.total_runs || 0} runs / {m.escalation_count || 0} esc
                     </td>
                     <td className="px-4 py-3 font-mono tabular-nums">{m.typical_ttft_ms} ms</td>
                     <td className="px-4 py-3 font-mono tabular-nums">

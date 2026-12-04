@@ -11,18 +11,20 @@ import {
   Loader2,
   Music,
   Paperclip,
+  ShieldAlert,
   Sparkles,
-  ThumbsDown,
-  ThumbsUp,
   X,
   Zap,
 } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
+import { Button } from '../components/Button'
 import { ComposerMenu } from '../components/ComposerMenu'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { RouteDrawer } from '../components/RouteDrawer'
 import { StatusBadge } from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
+import { fetchSessionDeduped, getCachedSession, setCachedSession } from '../utils/sessionCache'
+import { fetchSettingsCached } from '../utils/settingsCache'
 
 const STARTER_PROMPTS = [
   {
@@ -149,23 +151,34 @@ export function ChatPage({ onSessionUpdated, health }) {
   const [priority, setPriority] = useState('')
   const [selectedModel, setSelectedModel] = useState('')
   const [availableModels, setAvailableModels] = useState([])
+  const [executionControls, setExecutionControls] = useState(null)
+  const [pendingApprovalsByChat, setPendingApprovalsByChat] = useState({})
+  const [sendingSessionKey, setSendingSessionKey] = useState(null)
   const [files, setFiles] = useState([])
   const [configError, setConfigError] = useState('')
   const [selectedTraceMsg, setSelectedTraceMsg] = useState(null)
+
+  const currentSessionKey = sessionUid || '__new__'
+  const pendingApproval = pendingApprovalsByChat[currentSessionKey] || null
+  const isSendingInCurrentChat = sending && sendingSessionKey === currentSessionKey
 
   const fileInputRef = useRef(null)
   const inputRef = useRef(null)
   const bottomRef = useRef(null)
   const skipNextFetchRef = useRef(null)
   const revealedDuringStreamRef = useRef(0)
+  const activeSessionKeyRef = useRef(currentSessionKey)
+  const pendingApprovalsRef = useRef(pendingApprovalsByChat)
+  activeSessionKeyRef.current = currentSessionKey
+  pendingApprovalsRef.current = pendingApprovalsByChat
 
   useEffect(() => {
     let active = true
-    neurorouteApi
-      .getSettings()
+    fetchSettingsCached()
       .then((res) => {
         if (!active) return
         setAvailableModels((res?.models || []).filter((m) => m.is_enabled))
+        if (res?.execution_controls) setExecutionControls(res.execution_controls)
       })
       .catch(() => {
         // Health banner handles offline / unconfigured state
@@ -177,21 +190,62 @@ export function ChatPage({ onSessionUpdated, health }) {
 
   useEffect(() => {
     let active = true
+    const targetKey = sessionUid || '__new__'
+    const savedPending = pendingApprovalsRef.current[targetKey]
     if (!sessionUid) {
-      setMessages([])
+      setMessages(savedPending?.tempUser ? [savedPending.tempUser] : [])
       setConfigError('')
+      setLoadingThread(false)
+      setSelectedTraceMsg(null)
+      setTypingState(null)
       return
     }
     if (skipNextFetchRef.current === sessionUid) {
       skipNextFetchRef.current = null
       return
     }
+
+    setSelectedTraceMsg(null)
+    setTypingState(null)
+
+    const withPendingUser = (baseMsgs) => {
+      const latestPending = pendingApprovalsRef.current[targetKey]
+      if (latestPending?.tempUser && !baseMsgs.some((m) => m.id === latestPending.tempUser.id)) {
+        return [...baseMsgs, latestPending.tempUser]
+      }
+      return baseMsgs
+    }
+
+    const cached = getCachedSession(sessionUid)
+    if (cached) {
+      setMessages(withPendingUser(cached.messages))
+      setLoadingThread(false)
+      fetchSessionDeduped(sessionUid)
+        .then((res) => {
+          if (!active || !res?.session) return
+          const freshMessages = res.session.messages || []
+          const freshUpdatedAt = res.session.updated_at || null
+          if (
+            freshUpdatedAt !== cached.updatedAt ||
+            freshMessages.length !== cached.messages.length
+          ) {
+            setMessages(withPendingUser(freshMessages))
+          }
+        })
+        .catch(() => {
+          // Keep cached messages visible if background revalidation fails transiently
+        })
+      return () => {
+        active = false
+      }
+    }
+
+    setMessages(savedPending?.tempUser ? [savedPending.tempUser] : [])
     setLoadingThread(true)
-    neurorouteApi
-      .getSession(sessionUid)
+    fetchSessionDeduped(sessionUid)
       .then((res) => {
         if (!active) return
-        setMessages(res.session?.messages || [])
+        setMessages(withPendingUser(res?.session?.messages || []))
       })
       .catch((err) => {
         if (!active) return
@@ -208,7 +262,7 @@ export function ChatPage({ onSessionUpdated, health }) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, sending])
+  }, [messages, isSendingInCurrentChat])
 
   const handleFileChange = (e) => {
     const picked = Array.from(e.target.files || [])
@@ -217,32 +271,51 @@ export function ChatPage({ onSessionUpdated, health }) {
     e.target.value = ''
   }
 
-  const handleSend = async (overridePrompt = null) => {
+  const handleSend = async (overridePrompt = null, options = {}) => {
+    const {
+      approved = false,
+      downgradeCheap = false,
+      existingTempId = null,
+      filesOverride = null,
+    } = options
+    const sourceFiles = filesOverride !== null ? filesOverride : files
     const textToSend = (overridePrompt !== null ? overridePrompt : query).trim()
-    if (!textToSend && files.length === 0) return
+    if (!textToSend && sourceFiles.length === 0) return
     if (sending) return
 
+    const requestSessionKey = sessionUid || '__new__'
     setConfigError('')
+    setPendingApprovalsByChat((prev) => {
+      if (!(requestSessionKey in prev)) return prev
+      const next = { ...prev }
+      delete next[requestSessionKey]
+      return next
+    })
     setSending(true)
+    setSendingSessionKey(requestSessionKey)
     setLiveStages([])
     setStreamingText('')
     setTypingState(null)
     revealedDuringStreamRef.current = 0
 
-    const optimisticAttachments = files.map((f) => ({ filename: f.name, content_type: f.type }))
+    const optimisticAttachments = sourceFiles.map((f) => ({ filename: f.name, content_type: f.type }))
+    const tempId = existingTempId || `temp-${Date.now()}`
     const tempUser = {
-      id: `temp-${Date.now()}`,
+      id: tempId,
       role: 'user',
-      content: textToSend || `Analyze attached file: ${files[0]?.name}`,
+      content: textToSend || `Analyze attached file: ${sourceFiles[0]?.name}`,
       attachments: optimisticAttachments,
     }
-    setMessages((prev) => [...prev, tempUser])
+    if (!existingTempId) {
+      setMessages((prev) => [...prev, tempUser])
+    }
     if (overridePrompt === null) setQuery('')
-    const attachedFiles = [...files]
-    setFiles([])
+    const attachedFiles = [...sourceFiles]
+    if (filesOverride === null) setFiles([])
 
     try {
       let finalPayload = null
+      let approvalRequest = null
       let streamError = null
 
       await neurorouteApi.streamMessage({
@@ -251,18 +324,23 @@ export function ChatPage({ onSessionUpdated, health }) {
         priority: selectedModel ? undefined : priority || undefined,
         modelId: selectedModel || undefined,
         mode: routingMode,
+        approved,
+        downgradeCheap,
         files: attachedFiles,
         onEvent: (evt) => {
-          if (evt.type === 'stage') {
+          const sameView = activeSessionKeyRef.current === requestSessionKey
+          if (evt.type === 'stage' && sameView) {
             setLiveStages((prev) => {
               const filtered = prev.filter((item) => item.stage !== evt.stage)
               return [...filtered, evt]
             })
-          } else if (evt.type === 'token') {
+          } else if (evt.type === 'token' && sameView) {
             setStreamingText((prev) => prev + evt.delta)
-          } else if (evt.type === 'token_reset') {
+          } else if (evt.type === 'token_reset' && sameView) {
             setStreamingText('')
             revealedDuringStreamRef.current = 0
+          } else if (evt.type === 'approval_required') {
+            approvalRequest = evt.approval
           } else if (evt.type === 'complete') {
             finalPayload = evt
           } else if (evt.type === 'error') {
@@ -271,6 +349,21 @@ export function ChatPage({ onSessionUpdated, health }) {
         },
       })
 
+      if (approvalRequest) {
+        setPendingApprovalsByChat((prev) => ({
+          ...prev,
+          [requestSessionKey]: {
+            ...approvalRequest,
+            query: textToSend,
+            files: attachedFiles,
+            tempUserId: tempId,
+            tempUser,
+            sessionKey: requestSessionKey,
+          },
+        }))
+        return
+      }
+
       if (streamError) {
         const err = new Error(streamError.detail || 'Streaming inference failed.')
         err.code = streamError.error_code
@@ -278,50 +371,61 @@ export function ChatPage({ onSessionUpdated, health }) {
       }
 
       if (finalPayload) {
-        setTypingState({
-          id: finalPayload.assistant_message.id,
-          startAt: revealedDuringStreamRef.current,
-        })
-        setMessages((prev) => [
-          ...prev.filter((m) => m.id !== tempUser.id),
-          finalPayload.user_message,
-          finalPayload.assistant_message,
-        ])
+        const savedUid = finalPayload.session?.session_uid || sessionUid
         if (onSessionUpdated) onSessionUpdated(finalPayload.session)
-        if (!sessionUid && finalPayload.session?.session_uid) {
-          skipNextFetchRef.current = finalPayload.session.session_uid
-          navigate(`/chat/${finalPayload.session.session_uid}`, { replace: true })
+        if (activeSessionKeyRef.current === requestSessionKey) {
+          setTypingState({
+            id: finalPayload.assistant_message.id,
+            startAt: revealedDuringStreamRef.current,
+          })
+          setMessages((prev) => {
+            const next = [
+              ...prev.filter((m) => m.id !== tempId),
+              finalPayload.user_message,
+              finalPayload.assistant_message,
+            ]
+            if (savedUid) {
+              setCachedSession(savedUid, next, finalPayload.session?.updated_at || null)
+            }
+            return next
+          })
+          if (!sessionUid && finalPayload.session?.session_uid) {
+            skipNextFetchRef.current = finalPayload.session.session_uid
+            navigate(`/chat/${finalPayload.session.session_uid}`, { replace: true })
+          }
         }
       }
     } catch (err) {
-      setMessages((prev) => prev.filter((m) => m.id !== tempUser.id))
-      if (overridePrompt === null) setQuery(textToSend)
-      setFiles(attachedFiles)
+      if (activeSessionKeyRef.current === requestSessionKey) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId))
+        if (overridePrompt === null) setQuery(textToSend)
+        setFiles(attachedFiles)
 
-      if (err?.code === 'provider_not_configured') {
-        setConfigError(err.message)
-      } else {
-        toast.error('Inference request failed', extractApiError(err))
+        if (err?.code === 'provider_not_configured') {
+          setConfigError(err.message)
+        } else {
+          toast.error('Inference request failed', extractApiError(err))
+        }
       }
     } finally {
       setSending(false)
+      setSendingSessionKey(null)
       setLiveStages([])
       setStreamingText('')
     }
   }
 
-  const handleFeedback = async (msg, rating) => {
-    try {
-      const res = await neurorouteApi.submitFeedback(msg.id, rating)
-      setMessages((prev) => prev.map((m) => (m.id === msg.id ? res.message : m)))
-      const offsetLabel =
-        res.adaptive_offset !== null && res.adaptive_offset !== undefined
-          ? `Model adaptive offset: ${res.adaptive_offset >= 0 ? '+' : ''}${res.adaptive_offset}`
-          : 'Feedback saved'
-      toast.success(rating === 1 ? 'Marked helpful' : 'Marked needs improvement', offsetLabel)
-    } catch (err) {
-      toast.error('Could not save feedback', extractApiError(err))
-    }
+  const handleCancelApproval = () => {
+    if (!pendingApproval) return
+    const keyToClear = pendingApproval.sessionKey || currentSessionKey
+    setMessages((prev) => prev.filter((m) => m.id !== pendingApproval.tempUserId))
+    if (!query) setQuery(pendingApproval.query || '')
+    if (pendingApproval.files?.length && files.length === 0) setFiles(pendingApproval.files)
+    setPendingApprovalsByChat((prev) => {
+      const next = { ...prev }
+      delete next[keyToClear]
+      return next
+    })
   }
 
   const handleSelectStarterPrompt = (promptText) => {
@@ -421,6 +525,23 @@ export function ChatPage({ onSessionUpdated, health }) {
             <span>•</span>
             <span>Cuts cost & wait time by matching easy and hard parts to the right models</span>
           </div>
+        )}
+
+        {executionControls && (
+          <Link
+            to="/settings"
+            className="mt-1.5 inline-flex items-center gap-2 rounded-full border border-border-default bg-white/80 px-2.5 py-0.5 text-[10px] font-mono text-text-muted hover:border-primary/40 hover:text-primary transition-colors"
+          >
+            <span>
+              {Math.abs(Number(executionControls.max_budget_per_query_usd || 0.02) - 0.02) < 1e-6
+                ? 'Budget: Auto ($0.020)'
+                : `Budget ≤ $${Number(executionControls.max_budget_per_query_usd).toFixed(4)}`}
+            </span>
+            <span>•</span>
+            <span className={executionControls.approval_mode === 'ask_expensive' ? 'text-state-risk font-medium' : ''}>
+              {executionControls.approval_mode === 'ask_expensive' ? 'Permission: Ask First' : 'Permission: Auto'}
+            </span>
+          </Link>
         )}
       </div>
 
@@ -565,6 +686,11 @@ export function ChatPage({ onSessionUpdated, health }) {
                             Manual Model
                           </StatusBadge>
                         )}
+                        {msg.route_trace?.plan?.budget_constrained && (
+                          <StatusBadge tone="risk" showPip={false}>
+                            Budget Capped
+                          </StatusBadge>
+                        )}
                         {msg.escalated && (
                           <StatusBadge tone="risk" showPip={false}>
                             Escalated from {msg.escalated_from_model}
@@ -586,33 +712,6 @@ export function ChatPage({ onSessionUpdated, health }) {
                       </div>
 
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleFeedback(msg, 1)}
-                          title="Helpful answer (boosts model routing score)"
-                          aria-label="Helpful answer"
-                          className={`rounded-md border p-1.5 transition-colors ${
-                            msg.user_feedback === 1
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                              : 'border-border-default bg-surface-subtle text-text-muted hover:text-emerald-700'
-                          }`}
-                        >
-                          <ThumbsUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleFeedback(msg, -1)}
-                          title="Needs improvement (penalizes model routing score)"
-                          aria-label="Needs improvement"
-                          className={`rounded-md border p-1.5 transition-colors ${
-                            msg.user_feedback === -1
-                              ? 'border-rose-300 bg-rose-50 text-rose-700'
-                              : 'border-border-default bg-surface-subtle text-text-muted hover:text-rose-700'
-                          }`}
-                        >
-                          <ThumbsDown className="h-3.5 w-3.5" />
-                        </button>
-
                         {msg.route_trace && (
                           <button
                             type="button"
@@ -631,7 +730,7 @@ export function ChatPage({ onSessionUpdated, health }) {
             )
           )}
 
-          {sending && (
+          {isSendingInCurrentChat && (
             <div className="rounded-2xl rounded-tl-sm border border-border-default bg-white px-5 py-4 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {liveStages.length === 0 ? (
@@ -679,6 +778,72 @@ export function ChatPage({ onSessionUpdated, health }) {
       {/* Sticky ChatGPT-style Input Composer */}
       <div className="border-t border-border-default bg-canvas px-2.5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3.5">
         <div className="mx-auto max-w-3xl">
+          {pendingApproval && !isSendingInCurrentChat && (
+            <div
+              role="region"
+              aria-label="Execution permission required"
+              className="mb-2.5 overflow-hidden rounded-xl border border-slate-300/90 bg-white shadow-md"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default bg-surface-subtle/80 px-3.5 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600 flex-shrink-0" />
+                  <span className="text-xs font-semibold text-text-heading truncate">
+                    {pendingApproval.headline || `Use ${pendingApproval.planned_model_name}?`}
+                  </span>
+                </div>
+                <span className="font-mono text-[10px] text-text-muted flex-shrink-0">
+                  Budget $
+                  {(() => {
+                    const cap = Number(pendingApproval.budget_cap_usd || 0.02)
+                    return cap < 0.01 ? cap.toFixed(4) : cap.toFixed(3)
+                  })()}
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5">
+                <p className="text-xs font-medium text-text-body">
+                  {pendingApproval.explanation || pendingApproval.summary}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-end gap-1.5 flex-shrink-0">
+                  <Button size="sm" variant="ghost" onClick={handleCancelApproval}>
+                    Cancel
+                  </Button>
+                  {pendingApproval.can_downgrade && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      title={`Run quick low-cost ${pendingApproval.downgrade_model_name || 'Small'} model within budget`}
+                      onClick={() =>
+                        handleSend(pendingApproval.query, {
+                          approved: true,
+                          downgradeCheap: true,
+                          filesOverride: pendingApproval.files,
+                          existingTempId: pendingApproval.tempUserId,
+                        })
+                      }
+                    >
+                      Stay in Budget ({pendingApproval.downgrade_model_name || 'Fast'})
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() =>
+                      handleSend(pendingApproval.query, {
+                        approved: true,
+                        filesOverride: pendingApproval.files,
+                        existingTempId: pendingApproval.tempUserId,
+                      })
+                    }
+                  >
+                    Run Higher Model (~${Number(pendingApproval.estimated_cost_usd || 0).toFixed(4)})
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="rounded-2xl border border-border-default bg-white p-2 sm:p-2.5 shadow-sm focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all">
             {files.length > 0 && (
               <div className="flex flex-wrap gap-1.5 px-1.5 pb-2">

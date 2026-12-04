@@ -1,27 +1,99 @@
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict, defaultdict
 import json
+import threading
 import uuid
 from datetime import datetime, timezone
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.database.meta_cache import get_metadata_cache
-from app.database.models import ChatMessage, ChatSession, ModelSpec
+from app.database.models import ChatMessage, ChatSession
 from app.database.session import SessionLocal, get_db
 from app.inference_engine.pipeline import AdaptiveInferencePipeline, PipelineOutput
 from app.inference_engine.plus_pipeline import NeuroRoutePlusPipeline
 from app.inference_engine.prompt_cache import get_prompt_cache
+from app.inference_engine.schemas import ApprovalRequiredError
 from app.providers.base import ProviderConfigError, ProviderExecutionError
 from app.tools.file_parser import ParsedAttachment, parse_uploaded_file
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
+
+_sessions_cache_lock = threading.Lock()
+_sessions_cache: Dict[int, List[dict]] = {}
+_session_detail_cache: Dict[int, OrderedDict[str, dict]] = {}
+_MAX_SESSION_DETAIL_CACHE = 64
+
+
+def _invalidate_sessions_cache(db: Session, session_uid: Optional[str] = None) -> None:
+    from app.api.impact import invalidate_impact_cache
+
+    bkey = id(db.get_bind())
+    with _sessions_cache_lock:
+        _sessions_cache.pop(bkey, None)
+        if session_uid is None:
+            _session_detail_cache.pop(bkey, None)
+        else:
+            detail_map = _session_detail_cache.get(bkey)
+            if detail_map is not None:
+                detail_map.pop(session_uid, None)
+    invalidate_impact_cache(db)
+
+
+def _fetch_session_summaries(db: Session) -> List[dict]:
+    """Fetch sidebar session list in 2 lightweight queries (never loads route_trace JSON blobs)."""
+    sessions = (
+        db.query(ChatSession)
+        .order_by(ChatSession.updated_at.desc(), ChatSession.id.desc())
+        .all()
+    )
+    if not sessions:
+        return []
+
+    msg_rows = (
+        db.query(
+            ChatMessage.session_id,
+            ChatMessage.role,
+            ChatMessage.model_used,
+            func.substr(ChatMessage.content, 1, 95).label("snippet"),
+        )
+        .order_by(ChatMessage.created_at.asc(), ChatMessage.id.asc())
+        .all()
+    )
+    stats: Dict[int, dict] = defaultdict(
+        lambda: {"count": 0, "last_model": None, "last_snippet": ""}
+    )
+    for row in msg_rows:
+        st = stats[row.session_id]
+        st["count"] += 1
+        if row.role == "assistant" and row.model_used:
+            st["last_model"] = row.model_used
+        if row.snippet:
+            st["last_snippet"] = row.snippet
+
+    summaries: List[dict] = []
+    for sess in sessions:
+        st = stats.get(sess.id) or {"count": 0, "last_model": None, "last_snippet": ""}
+        snippet = st["last_snippet"] or ""
+        preview = (snippet[:90] + "...") if len(snippet) > 90 else snippet
+        summaries.append(
+            {
+                "session_uid": sess.session_uid,
+                "title": sess.title,
+                "message_count": st["count"],
+                "last_model_used": st["last_model"],
+                "preview": preview,
+                "created_at": sess.created_at.isoformat() if sess.created_at else None,
+                "updated_at": sess.updated_at.isoformat() if sess.updated_at else None,
+            }
+        )
+    return summaries
 
 
 def _serialize_message(msg: ChatMessage) -> dict:
@@ -69,8 +141,15 @@ def _serialize_session(sess: ChatSession, include_messages: bool = False) -> dic
 
 @router.get("/sessions")
 def list_sessions(db: Session = Depends(get_db)) -> dict:
-    sessions = db.query(ChatSession).order_by(ChatSession.updated_at.desc(), ChatSession.id.desc()).all()
-    return {"sessions": [_serialize_session(s, include_messages=False) for s in sessions]}
+    bkey = id(db.get_bind())
+    with _sessions_cache_lock:
+        cached = _sessions_cache.get(bkey)
+    if cached is not None:
+        return {"sessions": cached}
+    summaries = _fetch_session_summaries(db)
+    with _sessions_cache_lock:
+        _sessions_cache[bkey] = summaries
+    return {"sessions": summaries}
 
 
 @router.post("/sessions")
@@ -78,16 +157,37 @@ def create_session(db: Session = Depends(get_db)) -> dict:
     sess = ChatSession(session_uid=uuid.uuid4().hex[:12], title="New Chat")
     db.add(sess)
     db.commit()
+    _invalidate_sessions_cache(db, session_uid=sess.session_uid)
     db.refresh(sess)
     return {"session": _serialize_session(sess, include_messages=True)}
 
 
 @router.get("/sessions/{session_uid}")
 def get_session(session_uid: str, db: Session = Depends(get_db)) -> dict:
-    sess = db.query(ChatSession).filter(ChatSession.session_uid == session_uid).first()
+    bkey = id(db.get_bind())
+    with _sessions_cache_lock:
+        detail_map = _session_detail_cache.get(bkey)
+        if detail_map is not None and session_uid in detail_map:
+            detail_map.move_to_end(session_uid)
+            return detail_map[session_uid]
+
+    sess = (
+        db.query(ChatSession)
+        .options(selectinload(ChatSession.messages))
+        .filter(ChatSession.session_uid == session_uid)
+        .first()
+    )
     if sess is None:
         raise HTTPException(status_code=404, detail="Chat session not found.")
-    return {"session": _serialize_session(sess, include_messages=True)}
+
+    payload = {"session": _serialize_session(sess, include_messages=True)}
+    with _sessions_cache_lock:
+        detail_map = _session_detail_cache.setdefault(bkey, OrderedDict())
+        detail_map[session_uid] = payload
+        detail_map.move_to_end(session_uid)
+        while len(detail_map) > _MAX_SESSION_DETAIL_CACHE:
+            detail_map.popitem(last=False)
+    return payload
 
 
 @router.delete("/sessions/{session_uid}")
@@ -97,6 +197,7 @@ def delete_session(session_uid: str, db: Session = Depends(get_db)) -> dict:
         raise HTTPException(status_code=404, detail="Chat session not found.")
     db.delete(sess)
     db.commit()
+    _invalidate_sessions_cache(db, session_uid=session_uid)
     return {"deleted": True, "session_uid": session_uid}
 
 
@@ -164,20 +265,38 @@ async def _prepare_chat_turn(
         cleaned_query = f"Analyze and summarize the attached {parsed_attachments[0].modality}: {parsed_attachments[0].filename}."
 
     if session_uid:
-        sess = db.query(ChatSession).filter(ChatSession.session_uid == session_uid).first()
-        if sess is None:
-            sess = ChatSession(session_uid=session_uid, title=_derive_title(cleaned_query, parsed_attachments))
-            db.add(sess)
-            db.flush()
+        sess = (
+            db.query(ChatSession)
+            .options(selectinload(ChatSession.messages))
+            .filter(ChatSession.session_uid == session_uid)
+            .first()
+        )
     else:
-        sess = ChatSession(session_uid=uuid.uuid4().hex[:12], title=_derive_title(cleaned_query, parsed_attachments))
+        sess = None
+
+    resolved_uid = sess.session_uid if sess is not None else (session_uid or uuid.uuid4().hex[:12])
+    history = [{"role": m.role, "content": m.content} for m in sess.messages[-8:]] if sess is not None else []
+    derived_title = _derive_title(cleaned_query, parsed_attachments)
+    return resolved_uid, derived_title, cleaned_query, parsed_attachments, attachment_meta, history
+
+
+def _persist_turn_messages(
+    db: Session,
+    *,
+    session_uid: str,
+    derived_title: str,
+    cleaned_query: str,
+    attachment_meta: List[dict],
+    output: PipelineOutput,
+) -> Tuple[ChatSession, ChatMessage, ChatMessage]:
+    sess = db.query(ChatSession).filter(ChatSession.session_uid == session_uid).first()
+    if sess is None:
+        sess = ChatSession(session_uid=session_uid, title=derived_title)
         db.add(sess)
         db.flush()
+    elif sess.title == "New Chat" and len(sess.messages) == 0:
+        sess.title = derived_title
 
-    if sess.title == "New Chat" and len(sess.messages) == 0:
-        sess.title = _derive_title(cleaned_query, parsed_attachments)
-
-    history = [{"role": m.role, "content": m.content} for m in sess.messages[-8:]]
     user_msg = ChatMessage(
         session_id=sess.id,
         role="user",
@@ -186,10 +305,7 @@ async def _prepare_chat_turn(
     )
     db.add(user_msg)
     db.flush()
-    return sess, user_msg, cleaned_query, parsed_attachments, history
 
-
-def _persist_assistant_message(db: Session, sess: ChatSession, output: PipelineOutput) -> ChatMessage:
     trace = output.trace
     assistant_msg = ChatMessage(
         session_id=sess.id,
@@ -213,9 +329,11 @@ def _persist_assistant_message(db: Session, sess: ChatSession, output: PipelineO
     db.add(assistant_msg)
     sess.updated_at = datetime.now(timezone.utc)
     db.commit()
+    _invalidate_sessions_cache(db, session_uid=sess.session_uid)
     db.refresh(sess)
+    db.refresh(user_msg)
     db.refresh(assistant_msg)
-    return assistant_msg
+    return sess, user_msg, assistant_msg
 
 
 @router.post("/send")
@@ -225,11 +343,14 @@ async def send_message(
     priority: Optional[str] = Form(default=None),
     model_id: Optional[str] = Form(default=None),
     mode: str = Form(default="standard"),
+    budget_usd: Optional[float] = Form(default=None),
+    approved: bool = Form(default=False),
+    downgrade_cheap: bool = Form(default=False),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    sess, user_msg, cleaned_query, parsed_attachments, history = await _prepare_chat_turn(
+    resolved_uid, derived_title, cleaned_query, parsed_attachments, attachment_meta, history = await _prepare_chat_turn(
         query=query, session_uid=session_uid, files=files, db=db
     )
 
@@ -243,6 +364,15 @@ async def send_message(
             history=history,
             priority_override=priority,
             model_override=(model_id or "").strip() or None,
+            budget_override_usd=budget_usd,
+            approved=approved,
+            downgrade_cheap=downgrade_cheap,
+        )
+    except ApprovalRequiredError as exc:
+        db.rollback()
+        return JSONResponse(
+            status_code=200,
+            content={"status": "approval_required", "approval": exc.details},
         )
     except ValueError as exc:
         db.rollback()
@@ -260,8 +390,14 @@ async def send_message(
             content={"error_code": "provider_error", "detail": str(exc)},
         )
 
-    assistant_msg = _persist_assistant_message(db, sess, output)
-    db.refresh(user_msg)
+    sess, user_msg, assistant_msg = _persist_turn_messages(
+        db,
+        session_uid=resolved_uid,
+        derived_title=derived_title,
+        cleaned_query=cleaned_query,
+        attachment_meta=attachment_meta,
+        output=output,
+    )
 
     return {
         "session": _serialize_session(sess, include_messages=False),
@@ -277,18 +413,18 @@ async def stream_message(
     priority: Optional[str] = Form(default=None),
     model_id: Optional[str] = Form(default=None),
     mode: str = Form(default="standard"),
+    budget_usd: Optional[float] = Form(default=None),
+    approved: bool = Form(default=False),
+    downgrade_cheap: bool = Form(default=False),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
 ):
     """Stream real-time pipeline stages and generated tokens via Server-Sent Events (SSE)."""
     settings = get_settings()
-    sess, user_msg, cleaned_query, parsed_attachments, history = await _prepare_chat_turn(
+    resolved_uid, derived_title, cleaned_query, parsed_attachments, attachment_meta, history = await _prepare_chat_turn(
         query=query, session_uid=session_uid, files=files, db=db
     )
-    sess_uid_val = sess.session_uid
-    user_msg_payload = _serialize_message(user_msg)
     is_plus = (mode or "").strip().lower() == "plus"
-    db.commit()
 
     async def event_generator():
         queue: asyncio.Queue[Optional[dict]] = asyncio.Queue()
@@ -299,7 +435,6 @@ async def stream_message(
         async def run_pipeline_task() -> None:
             stream_db = SessionLocal()
             try:
-                active_sess = stream_db.query(ChatSession).filter(ChatSession.session_uid == sess_uid_val).first()
                 pipeline = (
                     NeuroRoutePlusPipeline(settings=settings)
                     if is_plus
@@ -312,15 +447,28 @@ async def stream_message(
                     history=history,
                     priority_override=priority,
                     model_override=(model_id or "").strip() or None,
+                    budget_override_usd=budget_usd,
+                    approved=approved,
+                    downgrade_cheap=downgrade_cheap,
                     on_event=on_event,
                 )
-                assistant_msg = _persist_assistant_message(stream_db, active_sess, output)
+                active_sess, user_msg_row, assistant_msg = _persist_turn_messages(
+                    stream_db,
+                    session_uid=resolved_uid,
+                    derived_title=derived_title,
+                    cleaned_query=cleaned_query,
+                    attachment_meta=attachment_meta,
+                    output=output,
+                )
                 await queue.put({
                     "type": "complete",
                     "session": _serialize_session(active_sess, include_messages=False),
-                    "user_message": user_msg_payload,
+                    "user_message": _serialize_message(user_msg_row),
                     "assistant_message": _serialize_message(assistant_msg),
                 })
+            except ApprovalRequiredError as exc:
+                stream_db.rollback()
+                await queue.put({"type": "approval_required", "approval": exc.details})
             except ProviderConfigError as exc:
                 stream_db.rollback()
                 await queue.put({"type": "error", "error_code": "provider_not_configured", "detail": str(exc)})
@@ -350,63 +498,3 @@ async def stream_message(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
-
-
-class FeedbackRequest(BaseModel):
-    rating: int  # 1 (helpful) | -1 (unhelpful)
-
-
-@router.post("/messages/{message_id}/feedback")
-def submit_message_feedback(message_id: int, body: FeedbackRequest, db: Session = Depends(get_db)) -> dict:
-    """Record thumbs-up/down user rating and update the routed model's self-optimizing offset."""
-    if body.rating not in (1, -1):
-        raise HTTPException(status_code=400, detail="Rating must be 1 or -1.")
-
-    msg = db.query(ChatMessage).filter(ChatMessage.id == message_id).first()
-    if msg is None or msg.role != "assistant":
-        raise HTTPException(status_code=404, detail="Assistant message not found.")
-
-    previous = msg.user_feedback
-    if previous == body.rating:
-        return {"message": _serialize_message(msg), "adaptive_offset": None}
-
-    msg.user_feedback = body.rating
-
-    cache_uid = (msg.route_trace or {}).get("cache_entry_uid")
-    if body.rating == -1 and cache_uid:
-        get_prompt_cache().invalidate_entry(db, cache_uid)
-
-    final_model_id = (msg.route_trace or {}).get("final_model_id")
-    spec = None
-    if final_model_id:
-        spec = db.query(ModelSpec).filter(ModelSpec.model_id == final_model_id).first()
-    if spec is None and msg.model_used:
-        spec = db.query(ModelSpec).filter(ModelSpec.display_name == msg.model_used).first()
-
-    new_offset = None
-    if spec is not None:
-        # Undo prior rating contribution cleanly when user toggles thumbs-up <-> thumbs-down
-        delta = 0.0
-        if previous == 1:
-            spec.positive_feedback_count = max(0, (spec.positive_feedback_count or 0) - 1)
-            delta -= 1.5
-        elif previous == -1:
-            spec.negative_feedback_count = max(0, (spec.negative_feedback_count or 0) - 1)
-            delta += 2.0
-
-        if body.rating == 1:
-            spec.positive_feedback_count = (spec.positive_feedback_count or 0) + 1
-            delta += 1.5
-        else:
-            spec.negative_feedback_count = (spec.negative_feedback_count or 0) + 1
-            delta -= 2.0
-
-        spec.adaptive_score_offset = max(
-            -10.0, min(10.0, round((spec.adaptive_score_offset or 0.0) + delta, 2))
-        )
-        new_offset = spec.adaptive_score_offset
-
-    db.commit()
-    get_metadata_cache().invalidate(db)
-    db.refresh(msg)
-    return {"message": _serialize_message(msg), "adaptive_offset": new_offset}

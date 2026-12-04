@@ -14,6 +14,8 @@ const VARIANTS = {
     'bg-sky-50 hover:bg-sky-100/80 text-primary border border-sky-200 hover:border-sky-300 shadow-[0_1px_2px_rgba(0,97,148,0.06)]',
   success:
     'bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border border-emerald-200 hover:border-emerald-300',
+  danger:
+    'bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 shadow-[0_1px_2px_rgba(225,29,72,0.25)]',
 }
 
 const SIZES = {

@@ -1,8 +1,10 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
+  BarChart3,
   BookOpen,
+  Compass,
   Menu,
   MessageSquare,
   Plus,
@@ -10,15 +12,21 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { Button } from './Button'
+import { prefetchSession } from '../utils/sessionCache'
+import { prefetchSettings } from '../utils/settingsCache'
 
 const UTILITY_NAV = [
+  { to: '/about', label: 'About Project', icon: Compass },
   { to: '/knowledge', label: 'Knowledge Base', icon: BookOpen },
   { to: '/benchmarks', label: 'Benchmarks', icon: Activity },
+  { to: '/impact', label: 'Usage Impact', icon: BarChart3 },
   { to: '/settings', label: 'Settings & Models', icon: Settings },
 ]
 
 export function AppShell({
   sessions = [],
+  sessionsLoading = false,
   activeSessionUid = null,
   health = null,
   onNewChat,
@@ -26,8 +34,34 @@ export function AppShell({
   children,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [pendingDeleteSession, setPendingDeleteSession] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    if (!pendingDeleteSession) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !deleting) {
+        setPendingDeleteSession(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [pendingDeleteSession, deleting])
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteSession || !onDeleteSession || deleting) return
+    setDeleting(true)
+    try {
+      const ok = await onDeleteSession(pendingDeleteSession.session_uid)
+      if (ok !== false) {
+        setPendingDeleteSession(null)
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const handleNewChat = () => {
     setMobileOpen(false)
@@ -95,7 +129,9 @@ export function AppShell({
         </div>
         {sessions.length === 0 ? (
           <div className="px-2 py-4 text-xs text-text-muted">
-            No conversations yet. Send a prompt to begin adaptive routing.
+            {sessionsLoading
+              ? 'Loading conversations...'
+              : 'No conversations yet. Send a prompt to begin adaptive routing.'}
           </div>
         ) : (
           <div className="space-y-1">
@@ -111,6 +147,8 @@ export function AppShell({
                       ? 'bg-sky-50 text-primary font-medium border border-sky-200'
                       : 'text-text-body hover:bg-surface-subtle border border-transparent'
                   }`}
+                  onMouseEnter={() => prefetchSession(sess.session_uid, sess.updated_at)}
+                  onFocus={() => prefetchSession(sess.session_uid, sess.updated_at)}
                   onClick={() => handleSelectSession(sess.session_uid)}
                 >
                   <MessageSquare className="h-3.5 w-3.5 flex-shrink-0 opacity-70" />
@@ -127,13 +165,13 @@ export function AppShell({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        onDeleteSession(sess.session_uid)
+                        setPendingDeleteSession(sess)
                       }}
                       title="Delete conversation"
                       aria-label="Delete conversation"
                       className="opacity-100 md:opacity-0 md:group-hover:opacity-100 rounded p-1.5 md:p-1 text-text-muted hover:text-state-breach hover:bg-rose-50 transition-all"
                     >
-                      <Trash2 className="h-3.5 w-3.5 md:h-3 md:w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
@@ -151,6 +189,12 @@ export function AppShell({
             <NavLink
               key={item.to}
               to={item.to}
+              onMouseEnter={() => {
+                if (item.to === '/settings') prefetchSettings()
+              }}
+              onFocus={() => {
+                if (item.to === '/settings') prefetchSettings()
+              }}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
@@ -241,6 +285,66 @@ export function AppShell({
 
         <main className="flex-1 min-h-0 overflow-hidden">{children}</main>
       </div>
+
+      {/* Delete Chat Confirmation Modal */}
+      {pendingDeleteSession && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4"
+          onClick={() => {
+            if (!deleting) setPendingDeleteSession(null)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-chat-title"
+            className="w-full max-w-sm rounded-2xl border border-border-default bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h2 id="delete-chat-title" className="text-sm font-semibold text-text-heading">
+                  Delete conversation?
+                </h2>
+                <p className="text-xs text-text-muted leading-relaxed">
+                  Are you sure you want to delete{' '}
+                  <span className="font-medium text-text-heading break-words">
+                    “{pendingDeleteSession.title || 'New Chat'}”
+                  </span>
+                  ?
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={deleting}
+                onClick={() => setPendingDeleteSession(null)}
+                className="w-full sm:w-auto"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                loading={deleting}
+                onClick={handleConfirmDelete}
+                className="w-full sm:w-auto"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

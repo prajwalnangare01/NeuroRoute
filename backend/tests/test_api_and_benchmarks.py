@@ -141,16 +141,6 @@ def test_chat_send_persists_session_and_model_attribution(monkeypatch):
         assert body["assistant_message"]["latency_ms"] == 135
         assert body["user_message"]["attachments"][0]["filename"] == "hello.txt"
 
-        # Verify self-optimization 👍/👎 feedback updates ModelSpec.adaptive_score_offset
-        msg_id = body["assistant_message"]["id"]
-        fb_up = client.post(f"/api/chat/messages/{msg_id}/feedback", json={"rating": 1})
-        assert fb_up.status_code == 200
-        assert fb_up.json()["adaptive_offset"] == 1.5
-
-        fb_down = client.post(f"/api/chat/messages/{msg_id}/feedback", json={"rating": -1})
-        assert fb_down.status_code == 200
-        assert fb_down.json()["adaptive_offset"] == -2.0
-
         # Verify SSE streaming endpoint emits stage, token, and complete frames cleanly
         stream_res = client.post("/api/chat/stream", data={"query": "Stream hi"})
         assert stream_res.status_code == 200
@@ -163,5 +153,229 @@ def test_chat_send_persists_session_and_model_attribution(monkeypatch):
         sess_detail = client.get(f"/api/chat/sessions/{sess_uid}")
         assert sess_detail.status_code == 200
         assert len(sess_detail.json()["session"]["messages"]) == 2
+
+        # Verify /api/impact aggregates cumulative cost, latency, and tier offload accurately
+        impact_res = client.get("/api/impact")
+        assert impact_res.status_code == 200
+        impact = impact_res.json()
+        assert impact["totals"]["total_queries"] == 2
+        assert impact["totals"]["early_stopped_count"] == 2
+        assert impact["totals"]["fast_tier_offload_pct"] == 100.0
+        assert impact["totals"]["estimated_cost_saved_usd"] > 0
+        assert impact["totals"]["estimated_time_saved_ms"] > 0
+        assert len(impact["recent_queries"]) == 2
+        assert len(impact["timeline"]) == 2
+        assert impact["methodology"]["baseline_model_name"]
+
         client.close()
         get_engine().dispose()
+
+
+def test_usage_impact_empty_and_cache_hit(monkeypatch):
+    with tempfile.TemporaryDirectory() as tmp:
+        client = _make_test_client(monkeypatch, Path(tmp))
+
+        empty_res = client.get("/api/impact")
+        assert empty_res.status_code == 200
+        empty_data = empty_res.json()
+        assert empty_data["totals"]["total_queries"] == 0
+        assert empty_data["totals"]["estimated_cost_saved_usd"] == 0.0
+        assert empty_data["totals"]["estimated_time_saved_ms"] == 0.0
+
+        async def fake_cache_run(self, **kwargs):
+            comp = ComplexityAnalysis(score=0.15, difficulty="easy", query_category="general", reasons=["Cache hit"])
+            plan = ExecutionPlan(
+                selected_model_id="allam-2-7b",
+                selected_model_name="ALLaM 2 7B",
+                selected_provider="groq",
+                selected_tier="small",
+            )
+            conf = ConfidenceReport(score=0.95, threshold=0.75, passed=True, should_escalate=False, early_stopped=True, reasons=["Cached"])
+            trace = RouteTrace(
+                complexity=comp,
+                plan=plan,
+                initial_confidence=conf,
+                final_confidence=conf,
+                final_model_id="allam-2-7b",
+                final_model_name="ALLaM 2 7B",
+                final_provider="groq",
+                final_tier="small",
+                cache_hit=True,
+                early_stopped=True,
+                total_latency_ms=2,
+                total_input_tokens=0,
+                total_output_tokens=0,
+                total_cost_usd=0.0,
+            )
+            return PipelineOutput(
+                answer_text="Paris is the capital of France and a major European cultural center.",
+                trace=trace,
+            )
+
+        monkeypatch.setattr(AdaptiveInferencePipeline, "run", fake_cache_run)
+        res = client.post("/api/chat/send", data={"query": "What is the capital of France?"})
+        assert res.status_code == 200
+
+        impact = client.get("/api/impact").json()
+        assert impact["totals"]["total_queries"] == 1
+        assert impact["totals"]["cache_hits"] == 1
+        assert impact["totals"]["actual_cost_usd"] == 0.0
+        assert impact["totals"]["estimated_cost_saved_usd"] > 0
+        assert impact["totals"]["estimated_time_saved_ms"] > 0
+        assert impact["tier_breakdown"][0]["key"] == "cache"
+        assert impact["tier_breakdown"][0]["count"] == 1
+
+        client.close()
+        get_engine().dispose()
+
+
+def test_budget_aware_planner_and_human_approval_gate(monkeypatch):
+    from app.database.meta_cache import get_metadata_cache
+    from app.inference_engine.complexity_estimator import estimate_complexity
+    from app.inference_engine.graph_planner import build_execution_plan
+    from app.providers.base import ProviderExecutionResult
+    from app.providers.registry import ProviderRegistry, get_provider_registry
+
+    with tempfile.TemporaryDirectory() as tmp:
+        client = _make_test_client(monkeypatch, Path(tmp))
+        monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+        get_settings.cache_clear()
+
+        # 1. Tighten query budget to $0.0001 and verify planner constrains high-risk model choice within budget
+        ctrl_res = client.put(
+            "/api/settings/controls",
+            json={"max_budget_per_query_usd": 0.0001, "approval_mode": "ask_expensive"},
+        )
+        assert ctrl_res.status_code == 200
+        assert ctrl_res.json()["execution_controls"]["max_budget_per_query_usd"] == 0.0001
+        assert ctrl_res.json()["execution_controls"]["approval_mode"] == "ask_expensive"
+
+        settings_data = client.get("/api/settings").json()
+        assert settings_data["execution_controls"]["approval_mode"] == "ask_expensive"
+
+        db = SessionLocal()
+        try:
+            models, policy, _ = get_metadata_cache().get_bundle(db)
+            comp = estimate_complexity(
+                "Design and audit a fault-tolerant security architecture for compliance in production."
+            )
+            tight_plan = build_execution_plan(
+                complexity=comp,
+                models=models,
+                registry=get_provider_registry(),
+                policy=policy,
+                estimated_input_tokens=300,
+            )
+            assert tight_plan.allocated_budget_usd == 0.0001
+            assert tight_plan.selected_model_id != "openai/gpt-oss-120b"
+            assert tight_plan.budget_constrained is True
+            assert tight_plan.verify_with_second_model is False
+        finally:
+            db.close()
+
+        # 2. When user budget ($0.02) covers suggested model cost (~$0.0009), ask_expensive runs AUTOMATICALLY
+        client.put(
+            "/api/settings/controls",
+            json={"max_budget_per_query_usd": 0.02, "approval_mode": "ask_expensive"},
+        )
+
+        called = {"count": 0}
+
+        try:
+            class FakeGroqExecutor:
+                async def execute(self, **kwargs):
+                    called["count"] += 1
+                    return ProviderExecutionResult(
+                        text=(
+                            "Verified production security architecture including API gateway rate limiting, "
+                            "short-lived JWT rotation, tenant-isolated vector namespaces, encrypted secrets storage, "
+                            "immutable audit trails, and strict egress filtering across microservices."
+                        ),
+                        model_id=kwargs["model_id"],
+                        provider="groq",
+                        latency_ms=42,
+                        ttft_ms=15,
+                        input_tokens=180,
+                        output_tokens=45,
+                        cost_usd=0.00015,
+                        finish_reason="stop",
+                    )
+
+            monkeypatch.setattr(ProviderRegistry, "get", lambda self, provider: FakeGroqExecutor())
+
+            covered_res = client.post(
+                "/api/chat/send",
+                data={"query": "Design and verify a fault-tolerant production security architecture with audit trails."},
+            )
+            assert covered_res.status_code == 200
+            covered_body = covered_res.json()
+            assert covered_body.get("status") != "approval_required"
+            assert covered_body["assistant_message"]["route_trace"]["plan"]["selected_tier"] == "large"
+            assert called["count"] >= 1
+
+            # 3. When user budget ($0.0005) is lower than suggested model cost (~$0.0009) under ask_expensive,
+            #    NeuroRoute pauses BEFORE executing model and lets user Stay in Budget or Run Higher Model.
+            client.put(
+                "/api/settings/controls",
+                json={"max_budget_per_query_usd": 0.0005, "approval_mode": "ask_expensive"},
+            )
+            count_before_pause = called["count"]
+            sessions_before = len(client.get("/api/chat/sessions").json()["sessions"])
+
+            paused_query = "Design and verify a fault-tolerant multi-region disaster recovery architecture with audit trails."
+            paused = client.post(
+                "/api/chat/send",
+                data={"query": paused_query},
+            )
+            assert paused.status_code == 200
+            paused_body = paused.json()
+            assert paused_body["status"] == "approval_required"
+            assert paused_body["approval"]["planned_tier"] == "large"
+            assert paused_body["approval"]["can_downgrade"] is True
+            assert paused_body["approval"]["estimated_cost_usd"] > 0.0005
+            assert paused_body["approval"]["budget_cap_usd"] == 0.0005
+            assert called["count"] == count_before_pause
+            assert len(client.get("/api/chat/sessions").json()["sessions"]) == sessions_before
+
+            # Stream endpoint also yields approval_required SSE event cleanly without calling provider
+            paused_stream = client.post(
+                "/api/chat/stream",
+                data={"query": paused_query},
+            )
+            assert paused_stream.status_code == 200
+            assert '"type": "approval_required"' in paused_stream.text
+            assert called["count"] == count_before_pause
+
+            # Stay in Budget executes non-large tier cleanly within budget
+            downgraded = client.post(
+                "/api/chat/send",
+                data={
+                    "query": paused_query,
+                    "approved": "true",
+                    "downgrade_cheap": "true",
+                },
+            )
+            assert downgraded.status_code == 200
+            downgraded_body = downgraded.json()
+            assert downgraded_body.get("status") != "approval_required"
+            assert downgraded_body["assistant_message"]["tier_used"] != "large"
+            assert called["count"] == count_before_pause + 1
+
+            # Run Higher Model (approved=true without downgrade_cheap) overrides budget cap to run large tier
+            override_query = "Audit and verify a zero-trust cryptographic key rotation architecture with immutable logs."
+            count_before_override = called["count"]
+            overridden = client.post(
+                "/api/chat/send",
+                data={
+                    "query": override_query,
+                    "approved": "true",
+                },
+            )
+            assert overridden.status_code == 200
+            overridden_body = overridden.json()
+            assert overridden_body.get("status") != "approval_required"
+            assert overridden_body["assistant_message"]["route_trace"]["plan"]["selected_tier"] == "large"
+            assert called["count"] > count_before_override
+        finally:
+            client.close()
+            get_engine().dispose()

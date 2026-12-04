@@ -76,6 +76,8 @@ class ExecutionPlan(BaseModel):
     verifier_provider: Optional[str] = None
     allocated_max_tokens: int = 1024
     allocated_budget_usd: float = 0.01
+    estimated_cost_usd: float = 0.0
+    budget_constrained: bool = False
     stopping_rule: str = "early_stop_if_confident"
     confidence_threshold: float = 0.75
     ranking_priority: str = "balanced"
@@ -141,3 +143,11 @@ class RouteTrace(BaseModel):
     total_cost_usd: float = 0.0
     graph_nodes: List[GraphNode] = Field(default_factory=list)
     graph_edges: List[GraphEdge] = Field(default_factory=list)
+
+
+class ApprovalRequiredError(Exception):
+    """Raised before executing expensive models or external tools when ask_expensive mode is active."""
+
+    def __init__(self, details: Dict[str, Any]) -> None:
+        self.details = details
+        super().__init__(details.get("summary", "Human approval required before execution."))

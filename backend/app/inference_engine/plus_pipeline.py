@@ -14,7 +14,7 @@ from app.database.meta_cache import ModelSnapshot, get_metadata_cache
 from app.inference_engine.complexity_estimator import estimate_complexity
 from app.inference_engine.confidence_checker import evaluate_confidence
 from app.inference_engine.decomposer import SubtaskSpec, _looks_potentially_multi_part, decompose_query
-from app.inference_engine.graph_planner import build_execution_plan
+from app.inference_engine.graph_planner import build_execution_plan, evaluate_approval_requirement
 from app.inference_engine.pipeline import AdaptiveInferencePipeline, PipelineOutput
 from app.inference_engine.prompt_cache import (
     PromptCacheService,
@@ -23,6 +23,7 @@ from app.inference_engine.prompt_cache import (
     is_cacheable_request,
 )
 from app.inference_engine.schemas import (
+    ApprovalRequiredError,
     ComplexityAnalysis,
     ExecutionPlan,
     ExecutionStepRecord,
@@ -295,6 +296,9 @@ class NeuroRoutePlusPipeline:
         priority_override: Optional[str] = None,
         model_override: Optional[str] = None,
         confidence_threshold_override: Optional[float] = None,
+        budget_override_usd: Optional[float] = None,
+        approved: bool = False,
+        downgrade_cheap: bool = False,
         on_event: Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
     ) -> PipelineOutput:
         pipeline_start = time.perf_counter()
@@ -320,6 +324,9 @@ class NeuroRoutePlusPipeline:
                 priority_override=priority_override,
                 model_override=model_override,
                 confidence_threshold_override=confidence_threshold_override,
+                budget_override_usd=budget_override_usd,
+                approved=approved,
+                downgrade_cheap=downgrade_cheap,
                 on_event=on_event,
             )
             out.trace.mode = "plus"
@@ -399,6 +406,9 @@ class NeuroRoutePlusPipeline:
                 priority_override=priority_override,
                 model_override=model_override,
                 confidence_threshold_override=confidence_threshold_override,
+                budget_override_usd=budget_override_usd,
+                approved=approved,
+                downgrade_cheap=downgrade_cheap,
                 on_event=on_event,
             )
             out.trace.mode = "plus"
@@ -411,15 +421,15 @@ class NeuroRoutePlusPipeline:
             "label": f"Split into {len(decomp.subtasks)} parallel branches ({decomp.latency_ms}ms)",
         })
 
-        # Prepare each branch's complexity, plan, media eligibility, and local DB RAG/tools BEFORE async fan-out
-        prepared_branches: List[_PreparedBranch] = []
-        inline_docs = [
-            (item.filename, item.extracted_text)
-            for item in parsed_items
-            if item.modality == "document" and item.extracted_text
-        ]
-        all_rag_chunks: List[RetrievedChunk] = []
+        user_budget_usd = float(
+            budget_override_usd
+            if budget_override_usd is not None
+            else (getattr(policy, "max_budget_per_query_usd", None) or self.settings.default_execution_budget_usd)
+        )
+        per_branch_budget = max(0.0001, user_budget_usd / max(1, len(decomp.subtasks)))
 
+        # Prepare each branch's complexity and ideal vs budget-enforced plan before approval & async fan-out
+        prepared_meta = []
         for idx, sub in enumerate(decomp.subtasks):
             # Only pass image/audio attachments to branches referencing media (or branch 0 if none mention explicitly)
             has_media_items = any(a.modality in ("image", "audio") for a in parsed_items)
@@ -443,14 +453,71 @@ class NeuroRoutePlusPipeline:
                 comp.difficulty = "high_risk"
                 comp.score = max(comp.score, 0.72)
 
-            plan = build_execution_plan(
+            ideal_plan = build_execution_plan(
                 complexity=comp,
                 models=models,
                 registry=self.registry,
                 policy=policy,
                 confidence_threshold_override=confidence_threshold_override,
                 default_budget_usd=self.settings.default_execution_budget_usd,
+                budget_override_usd=per_branch_budget,
+                estimated_input_tokens=max(80, len(sub.instruction) // 4 + 80),
+                downgrade_cheap=False,
+                enforce_budget=False,
             )
+            prepared_meta.append((sub, branch_att, comp, ideal_plan))
+
+        ideal_total_cost = sum(item[3].estimated_cost_usd for item in prepared_meta)
+        approval_mode = str(getattr(policy, "approval_mode", "auto") or "auto")
+        if not approved and not downgrade_cheap:
+            approval_details = evaluate_approval_requirement(
+                approval_mode=approval_mode,
+                approved=approved,
+                downgrade_cheap=downgrade_cheap,
+                planned_models=[
+                    (item[3].selected_model_id, item[3].selected_model_name, item[3].selected_tier)
+                    for item in prepared_meta
+                ],
+                tools=[t for item in prepared_meta for t in item[3].tools_to_invoke],
+                verify_with_second_model=any(item[3].verify_with_second_model for item in prepared_meta),
+                estimated_cost_usd=ideal_total_cost,
+                budget_cap_usd=user_budget_usd,
+                models=models,
+                mode="plus",
+            )
+            if approval_details is not None:
+                raise ApprovalRequiredError(approval_details)
+
+        prepared_branches: List[_PreparedBranch] = []
+        inline_docs = [
+            (item.filename, item.extracted_text)
+            for item in parsed_items
+            if item.modality == "document" and item.extracted_text
+        ]
+        all_rag_chunks: List[RetrievedChunk] = []
+
+        use_ideal_plans = (approved and not downgrade_cheap) or (
+            not downgrade_cheap and ideal_total_cost <= user_budget_usd
+        )
+        for sub, branch_att, comp, ideal_plan in prepared_meta:
+            if use_ideal_plans:
+                plan = ideal_plan
+                if ideal_total_cost <= user_budget_usd:
+                    plan.allocated_budget_usd = round(per_branch_budget, 6)
+            else:
+                plan = build_execution_plan(
+                    complexity=comp,
+                    models=models,
+                    registry=self.registry,
+                    policy=policy,
+                    confidence_threshold_override=confidence_threshold_override,
+                    default_budget_usd=self.settings.default_execution_budget_usd,
+                    budget_override_usd=per_branch_budget,
+                    estimated_input_tokens=max(80, len(sub.instruction) // 4 + 80),
+                    downgrade_cheap=downgrade_cheap,
+                    enforce_budget=True,
+                )
+
             primary_spec = models_by_id[plan.selected_model_id]
             if not self.registry.is_provider_configured(primary_spec.provider):
                 raise ProviderConfigError(
@@ -535,7 +602,12 @@ class NeuroRoutePlusPipeline:
         )
         synth_spec = synth_candidates[0] if synth_candidates else None
 
-        if decomp.needs_synthesis and len(completed_branches) >= 2 and synth_spec is not None:
+        branch_spend = sum(b.cost_usd for b in completed_branches)
+        synth_allowed = (approved and not downgrade_cheap) or (
+            (user_budget_usd - branch_spend) > 0.0001 and not downgrade_cheap
+        )
+
+        if decomp.needs_synthesis and len(completed_branches) >= 2 and synth_spec is not None and synth_allowed:
             await _emit({
                 "type": "stage",
                 "stage": "synthesizer",

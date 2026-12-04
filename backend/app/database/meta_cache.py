@@ -44,6 +44,8 @@ class PolicySnapshot:
     weight_latency: float
     weight_cost: float
     confidence_threshold: float
+    max_budget_per_query_usd: float
+    approval_mode: str
     is_default: bool
 
 
@@ -91,9 +93,11 @@ class MetadataCache:
                 weight_latency=float(p.weight_latency),
                 weight_cost=float(p.weight_cost),
                 confidence_threshold=float(p.confidence_threshold),
+                max_budget_per_query_usd=float(getattr(p, "max_budget_per_query_usd", 0.02) or 0.02),
+                approval_mode=str(getattr(p, "approval_mode", "auto") or "auto"),
                 is_default=bool(p.is_default),
             )
-            for p in db.query(ScoringPolicy).all()
+            for p in db.query(ScoringPolicy).order_by(ScoringPolicy.id.asc()).all()
         ]
         has_kb = db.query(KnowledgeDocument.id).first() is not None
 
@@ -122,6 +126,25 @@ class MetadataCache:
         else:
             policy = next((p for p in policies if p.is_default), None)
         return models, policy, has_kb
+
+    def get_settings_bundle(
+        self, db: Session
+    ) -> Tuple[List[ModelSnapshot], List[PolicySnapshot]]:
+        """Return cached models (sorted by capability desc) and policies for /api/settings."""
+        bkey = self._bkey(db)
+        with self._lock:
+            cached = bkey in self._models and bkey in self._policies
+        if not cached:
+            self.warm(db)
+
+        with self._lock:
+            models = sorted(
+                self._models.get(bkey, []),
+                key=lambda m: m.capability_score,
+                reverse=True,
+            )
+            policies = list(self._policies.get(bkey, []))
+        return models, policies
 
     def record_model_telemetry(
         self,

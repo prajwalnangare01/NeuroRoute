@@ -12,7 +12,7 @@ from app.database.meta_cache import get_metadata_cache
 from app.database.models import KnowledgeDocument, ModelSpec, ScoringPolicy
 from app.inference_engine.complexity_estimator import estimate_complexity
 from app.inference_engine.confidence_checker import evaluate_confidence
-from app.inference_engine.graph_planner import build_execution_plan
+from app.inference_engine.graph_planner import build_execution_plan, evaluate_approval_requirement
 from app.inference_engine.prompt_cache import (
     CacheHitResult,
     PromptCacheService,
@@ -21,6 +21,7 @@ from app.inference_engine.prompt_cache import (
     is_cacheable_request,
 )
 from app.inference_engine.schemas import (
+    ApprovalRequiredError,
     ConfidenceReport,
     ExecutionPlan,
     ExecutionStepRecord,
@@ -321,6 +322,9 @@ class AdaptiveInferencePipeline:
         priority_override: Optional[str] = None,
         model_override: Optional[str] = None,
         confidence_threshold_override: Optional[float] = None,
+        budget_override_usd: Optional[float] = None,
+        approved: bool = False,
+        downgrade_cheap: bool = False,
         on_event: Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
     ) -> PipelineOutput:
         pipeline_start = time.perf_counter()
@@ -405,15 +409,96 @@ class AdaptiveInferencePipeline:
         })
 
         # Stage 3: Model/Tool Graph Generation
-        plan = build_execution_plan(
-            complexity=complexity,
-            models=models,
-            registry=self.registry,
-            policy=policy,
-            confidence_threshold_override=confidence_threshold_override,
-            default_budget_usd=self.settings.default_execution_budget_usd,
-            model_override=model_override,
+        est_in_tokens = max(80, len(query) // 4 + (160 if complexity.requires_rag else 60))
+        user_budget_usd = max(
+            0.0001,
+            float(
+                budget_override_usd
+                if budget_override_usd is not None
+                else (
+                    getattr(policy, "max_budget_per_query_usd", None)
+                    or self.settings.default_execution_budget_usd
+                )
+            ),
         )
+        approval_mode = str(getattr(policy, "approval_mode", "auto") or "auto")
+
+        if approved and not downgrade_cheap:
+            plan = build_execution_plan(
+                complexity=complexity,
+                models=models,
+                registry=self.registry,
+                policy=policy,
+                confidence_threshold_override=confidence_threshold_override,
+                default_budget_usd=self.settings.default_execution_budget_usd,
+                budget_override_usd=budget_override_usd,
+                estimated_input_tokens=est_in_tokens,
+                downgrade_cheap=False,
+                model_override=model_override,
+                enforce_budget=False,
+            )
+        elif downgrade_cheap:
+            plan = build_execution_plan(
+                complexity=complexity,
+                models=models,
+                registry=self.registry,
+                policy=policy,
+                confidence_threshold_override=confidence_threshold_override,
+                default_budget_usd=self.settings.default_execution_budget_usd,
+                budget_override_usd=budget_override_usd,
+                estimated_input_tokens=est_in_tokens,
+                downgrade_cheap=True,
+                model_override=model_override,
+                enforce_budget=True,
+            )
+        else:
+            ideal_plan = build_execution_plan(
+                complexity=complexity,
+                models=models,
+                registry=self.registry,
+                policy=policy,
+                confidence_threshold_override=confidence_threshold_override,
+                default_budget_usd=self.settings.default_execution_budget_usd,
+                budget_override_usd=budget_override_usd,
+                estimated_input_tokens=est_in_tokens,
+                downgrade_cheap=False,
+                model_override=model_override,
+                enforce_budget=False,
+            )
+            approval_details = evaluate_approval_requirement(
+                approval_mode=approval_mode,
+                approved=approved,
+                downgrade_cheap=downgrade_cheap,
+                planned_models=[
+                    (ideal_plan.selected_model_id, ideal_plan.selected_model_name, ideal_plan.selected_tier)
+                ],
+                tools=ideal_plan.tools_to_invoke,
+                verify_with_second_model=ideal_plan.verify_with_second_model,
+                estimated_cost_usd=ideal_plan.estimated_cost_usd,
+                budget_cap_usd=user_budget_usd,
+                models=models,
+                mode="standard",
+            )
+            if approval_details is not None:
+                raise ApprovalRequiredError(approval_details)
+
+            if ideal_plan.estimated_cost_usd <= user_budget_usd:
+                plan = ideal_plan
+                plan.allocated_budget_usd = round(user_budget_usd, 6)
+            else:
+                plan = build_execution_plan(
+                    complexity=complexity,
+                    models=models,
+                    registry=self.registry,
+                    policy=policy,
+                    confidence_threshold_override=confidence_threshold_override,
+                    default_budget_usd=self.settings.default_execution_budget_usd,
+                    budget_override_usd=budget_override_usd,
+                    estimated_input_tokens=est_in_tokens,
+                    downgrade_cheap=False,
+                    model_override=model_override,
+                    enforce_budget=True,
+                )
 
         model_lookup: Dict[str, ModelSpec] = {m.model_id: m for m in models}
         primary_spec = model_lookup[plan.selected_model_id]
