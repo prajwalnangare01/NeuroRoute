@@ -39,6 +39,8 @@ class RagSearchResult:
     total_corpus_chunks: int = 0
     latency_ms: int = 0
     invoked: bool = False
+    top_score: float = 0.0
+    retrieval_confidence: str = "none"  # "high" | "low" | "none"
 
 
 def tokenize_text(text: str) -> List[str]:
@@ -197,10 +199,20 @@ class RagRetriever:
                     break
             chunks = fallback
 
+        top_score = round(max((c.score for c in chunks), default=0.0), 4)
+        if not chunks:
+            retrieval_confidence = "none"
+        elif top_score >= 0.8 or any(c.origin == "chat_attachment" and c.score >= 0.5 for c in chunks):
+            retrieval_confidence = "high"
+        else:
+            retrieval_confidence = "low"
+
         latency_ms = max(1, int(round((time.perf_counter() - started) * 1000)))
         return RagSearchResult(
             chunks=chunks,
             total_corpus_chunks=len(corpus),
             latency_ms=latency_ms,
             invoked=True,
+            top_score=top_score,
+            retrieval_confidence=retrieval_confidence,
         )

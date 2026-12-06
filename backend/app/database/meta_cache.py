@@ -33,6 +33,7 @@ class ModelSnapshot:
     positive_feedback_count: int
     negative_feedback_count: int
     adaptive_score_offset: float
+    context_window: int = 32768
 
 
 @dataclass
@@ -73,6 +74,7 @@ class MetadataCache:
                 supports_audio=bool(m.supports_audio),
                 supports_coding=bool(m.supports_coding),
                 supports_reasoning=bool(m.supports_reasoning),
+                context_window=int(getattr(m, "context_window", 32768) or 32768),
                 input_cost_per_1m_usd=float(m.input_cost_per_1m_usd),
                 output_cost_per_1m_usd=float(m.output_cost_per_1m_usd),
                 typical_ttft_ms=float(m.typical_ttft_ms),
@@ -160,15 +162,23 @@ class MetadataCache:
         if row is None:
             return
         row.total_runs = (row.total_runs or 0) + 1
+        current_offset = float(row.adaptive_score_offset or 0.0)
         if escalated:
             row.escalation_count = (row.escalation_count or 0) + 1
-            row.adaptive_score_offset = max(
-                -10.0, min(10.0, round((row.adaptive_score_offset or 0.0) - 0.30, 2))
-            )
+            esc_rate = row.escalation_count / max(1, row.total_runs)
+            if row.total_runs >= 5 and esc_rate >= 0.35 and current_offset > 0.0:
+                # Quality-gate rollback: strip any positive boost if escalation rate crosses 35%
+                row.adaptive_score_offset = -0.35
+            else:
+                row.adaptive_score_offset = max(
+                    -10.0, min(10.0, round(current_offset - 0.30, 2))
+                )
         elif early_stopped:
-            row.adaptive_score_offset = max(
-                -10.0, min(10.0, round((row.adaptive_score_offset or 0.0) + 0.15, 2))
-            )
+            esc_rate = (row.escalation_count or 0) / max(1, row.total_runs)
+            if not (row.total_runs >= 5 and esc_rate >= 0.45):
+                row.adaptive_score_offset = max(
+                    -10.0, min(10.0, round(current_offset + 0.15, 2))
+                )
         new_runs = int(row.total_runs)
         new_esc = int(row.escalation_count or 0)
         new_offset = float(row.adaptive_score_offset or 0.0)

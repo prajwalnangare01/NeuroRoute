@@ -211,3 +211,101 @@ def test_pipeline_early_stop_and_automatic_escalation():
             db.close()
 
     asyncio.run(_run())
+
+
+def test_context_window_rag_confidence_quality_rollback_and_history_compaction():
+    from app.database.meta_cache import MetadataCache
+    from app.database.models import ScoringPolicy
+    from app.inference_engine.complexity_estimator import estimate_complexity
+    from app.inference_engine.confidence_checker import evaluate_confidence
+    from app.inference_engine.graph_planner import build_execution_plan
+    from app.inference_engine.pipeline import format_history_context
+    from app.rag_engine.retriever import RagRetriever
+
+    db = _setup_db()
+    try:
+        models = db.query(ModelSpec).all()
+        policy = db.query(ScoringPolicy).filter(ScoringPolicy.is_default.is_(True)).first()
+        registry = ProviderRegistry(
+            executors={
+                "groq": OpenAICompatibleExecutor(
+                    provider_name="groq", api_key="q-key", base_url="https://api.groq.com/openai/v1"
+                ),
+            }
+        )
+
+        # 1. Context-window filter excludes 8192-context ALLaM 2 7B when prompt + output > 8192 tokens
+        comp_easy = estimate_complexity("Summarize this long document.")
+        large_ctx_plan = build_execution_plan(
+            complexity=comp_easy,
+            models=models,
+            registry=registry,
+            policy=policy,
+            budget_override_usd=0.02,
+            estimated_input_tokens=10000,
+        )
+        assert large_ctx_plan.selected_model_id != "allam-2-7b"
+        small_entry = next(c for c in large_ctx_plan.scored_candidates if c.model_id == "allam-2-7b")
+        assert small_entry.eligible is False
+        assert "context window" in (small_entry.ineligible_reason or "").lower()
+
+        # 2. RAG retrieval-confidence check & honest abstention
+        retriever = RagRetriever()
+        low_match = retriever.retrieve(
+            query="What is the quantum encryption key rotation policy?",
+            db=db,
+            top_k=3,
+        )
+        assert low_match.retrieval_confidence == "low"
+
+        no_match = retriever.retrieve(
+            query="What is the underwater basket weaving championship schedule?",
+            db=db,
+            top_k=3,
+        )
+        assert no_match.retrieval_confidence == "none"
+        assert no_match.top_score == 0.0
+
+        comp_rag = estimate_complexity(
+            "According to the document, what is the encryption key policy?",
+            has_knowledge_base_docs=True,
+        )
+        abstain_conf = evaluate_confidence(
+            query="According to the document, what is the encryption key policy?",
+            answer_text=(
+                "I searched the uploaded documents and knowledge base, and the provided documents do not contain "
+                "any information about an encryption key rotation policy."
+            ),
+            complexity=comp_rag,
+            threshold=0.75,
+            rag_chunks=[],
+            tier_used="medium",
+        )
+        assert abstain_conf.signals.get("rag_abstained") is True
+        assert abstain_conf.should_escalate is False
+
+        # 3. Quality-gate rollback strips positive adaptive boost if escalation rate >= 35%
+        cache = MetadataCache()
+        cache.warm(db)
+        target_id = "allam-2-7b"
+        for _ in range(3):
+            cache.record_model_telemetry(db, target_id, escalated=False, early_stopped=True)
+        cache.record_model_telemetry(db, target_id, escalated=True, early_stopped=False)
+        cache.record_model_telemetry(db, target_id, escalated=True, early_stopped=False)
+        db.commit()
+        updated_row = db.query(ModelSpec).filter(ModelSpec.model_id == target_id).first()
+        assert updated_row.total_runs == 5
+        assert updated_row.escalation_count == 2
+        assert updated_row.adaptive_score_offset == -0.35
+
+        # 4. Long-chat history compaction compacts older turns while keeping recent 4 in full
+        history = [
+            {"role": "user" if i % 2 == 0 else "assistant", "content": f"Turn {i} detailed discussion content"}
+            for i in range(8)
+        ]
+        compacted = format_history_context(history, recent_turns=4)
+        assert compacted is not None
+        assert "EARLIER CONVERSATION SUMMARY (4 earlier messages compacted)" in compacted
+        assert "Turn 7 detailed discussion content" in compacted
+    finally:
+        db.close()

@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowUp,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   FileText,
   GitBranch,
@@ -28,24 +29,24 @@ import { fetchSettingsCached } from '../utils/settingsCache'
 
 const STARTER_PROMPTS = [
   {
-    title: 'Simple Query (Small Model)',
+    title: 'Simple Factual Question',
     prompt: 'What is the capital of Japan and what time zone is it in?',
-    tag: 'Fast Path',
+    tag: 'Easy • Small Model',
   },
   {
-    title: 'Knowledge Base RAG',
+    title: 'Policy Document Lookup',
     prompt: 'According to the Apex Cloud SLA policy documentation, what is the uptime target, P1 escalation SLA, and refund window?',
-    tag: 'BM25 RAG',
+    tag: 'Moderate • RAG + Medium',
   },
   {
-    title: 'Math & Code Verification',
+    title: 'Math & JSON Validation',
     prompt: 'Calculate 15% of 240 and validate this JSON: ```json\n{"service": "neuroroute", "tiers": ["small", "medium", "large"]}\n```',
-    tag: 'Tools + Model',
+    tag: 'Moderate • Tools + Model',
   },
   {
-    title: 'High-Risk Architecture',
+    title: 'High-Risk Security Design',
     prompt: 'Design and verify a fault-tolerant production security architecture for multi-tenant RAG inference with rate limiting and audit trails.',
-    tag: 'Multi-Model Verify',
+    tag: 'High-Risk • Large + Verify',
   },
 ]
 
@@ -53,7 +54,7 @@ const PLUS_STARTER_PROMPTS = [
   {
     title: 'CSS Edit + Full 404 Page',
     prompt: 'Change an h1 heading color to red in CSS AND build a complete responsive React 404 NotFound page component with a Back to Home button.',
-    tag: 'Small + Large Parallel',
+    tag: 'Easy + Large Parallel',
   },
   {
     title: 'SLA Lookup + Math + Controls',
@@ -63,7 +64,7 @@ const PLUS_STARTER_PROMPTS = [
   {
     title: 'JSON Check + Python Helper',
     prompt: 'Validate this JSON: ```json\n{"service": "neuroroute", "parallel": true}\n``` AND write an async Python retry decorator with exponential backoff.',
-    tag: 'Validator + Code Model',
+    tag: 'Validator + Medium Code',
   },
   {
     title: 'Summary + Dockerfile',
@@ -143,6 +144,25 @@ export function ChatPage({ onSessionUpdated, health }) {
   const [messages, setMessages] = useState([])
   const [loadingThread, setLoadingThread] = useState(false)
   const [sending, setSending] = useState(false)
+  const [showExamples, setShowExamples] = useState(() => {
+    try {
+      return window.localStorage.getItem('neuroroute_show_examples') === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  const toggleExamples = () => {
+    setShowExamples((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem('neuroroute_show_examples', String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
   const [liveStages, setLiveStages] = useState([])
   const [streamingText, setStreamingText] = useState('')
   const [typingState, setTypingState] = useState(null) // { id, startAt }
@@ -539,7 +559,7 @@ export function ChatPage({ onSessionUpdated, health }) {
             </span>
             <span>•</span>
             <span className={executionControls.approval_mode === 'ask_expensive' ? 'text-state-risk font-medium' : ''}>
-              {executionControls.approval_mode === 'ask_expensive' ? 'Permission: Ask First' : 'Permission: Auto'}
+              {executionControls.approval_mode === 'ask_expensive' ? 'Permission: Ask If Over Budget' : 'Permission: Auto'}
             </span>
           </Link>
         )}
@@ -579,9 +599,9 @@ export function ChatPage({ onSessionUpdated, health }) {
               Loading conversation history...
             </div>
           ) : messages.length === 0 ? (
-            /* Clean ChatGPT-style Empty State */
-            <div className="pt-4 sm:pt-14 text-center space-y-6 sm:space-y-8">
-              <div className="space-y-2.5 sm:space-y-3">
+            /* Minimal ChatGPT-style Empty State with description + expandable example cards */
+            <div className={`${showExamples ? 'pt-4 sm:pt-12 space-y-6 sm:space-y-7' : 'pt-12 sm:pt-20 space-y-5'} text-center transition-all`}>
+              <div className="space-y-3">
                 <div className="mx-auto flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-border-default bg-white shadow-sm">
                   <img src="/logo.png" alt="NeuroRoute" className="h-8 w-8 sm:h-9 sm:w-9 object-contain" />
                 </div>
@@ -593,30 +613,46 @@ export function ChatPage({ onSessionUpdated, health }) {
                 <p className="mx-auto max-w-xl text-xs sm:text-sm text-text-muted leading-relaxed px-2">
                   {routingMode === 'plus'
                     ? 'Instead of paying one huge, expensive AI to do everything, NeuroRoute Plus breaks big requests into smaller jobs — a fast, low-cost model handles the easy parts while a stronger model solves the hard parts at the same time, saving both money and wait time.'
-                    : 'Every prompt, PDF, image, or code snippet automatically triggers complexity estimation, BM25 RAG retrieval, deterministic tools, mathematical model selection, confidence gating, and automatic escalation in the background.'}
+                    : 'Send any question, PDF, photo, or code — NeuroRoute automatically picks the fastest, lowest-cost AI that can answer it well, checks your uploaded files, and only upgrades to a stronger model when needed.'}
                 </p>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={toggleExamples}
+                    aria-expanded={showExamples}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-white px-3.5 py-1.5 text-xs font-medium text-text-muted shadow-sm hover:border-primary/40 hover:text-primary active:scale-[0.98] transition-all"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    <span>{showExamples ? 'Hide examples' : 'Show examples'}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${showExamples ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                {(routingMode === 'plus' ? PLUS_STARTER_PROMPTS : STARTER_PROMPTS).map((item) => (
-                  <button
-                    key={item.title}
-                    type="button"
-                    onClick={() => handleSelectStarterPrompt(item.prompt)}
-                    className="group rounded-xl border border-border-default bg-white p-3.5 hover:border-primary/40 hover:shadow-sm transition-all"
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-xs font-semibold text-text-heading group-hover:text-primary">
-                        {item.title}
-                      </span>
-                      <span className="font-mono text-[10px] rounded bg-surface-subtle px-1.5 py-0.5 text-text-muted border border-border-default">
-                        {item.tag}
-                      </span>
-                    </div>
-                    <p className="text-xs text-text-muted line-clamp-2 leading-relaxed">{item.prompt}</p>
-                  </button>
-                ))}
-              </div>
+              {showExamples && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left animate-toast-in">
+                  {(routingMode === 'plus' ? PLUS_STARTER_PROMPTS : STARTER_PROMPTS).map((item) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => handleSelectStarterPrompt(item.prompt)}
+                      className="group rounded-xl border border-border-default bg-white p-3.5 hover:border-primary/40 hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.99] transition-all"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-xs font-semibold text-text-heading group-hover:text-primary">
+                          {item.title}
+                        </span>
+                        <span className="font-mono text-[10px] rounded bg-surface-subtle px-1.5 py-0.5 text-text-muted border border-border-default">
+                          {item.tag}
+                        </span>
+                      </div>
+                      <p className="text-xs text-text-muted line-clamp-2 leading-relaxed">{item.prompt}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             /* Message History */

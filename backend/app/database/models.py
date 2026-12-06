@@ -128,6 +128,7 @@ class ModelSpec(Base):
     supports_audio: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     supports_coding: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     supports_reasoning: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    context_window: Mapped[int] = mapped_column(Integer, default=32768, nullable=False)
     input_cost_per_1m_usd: Mapped[float] = mapped_column(Float, nullable=False)
     output_cost_per_1m_usd: Mapped[float] = mapped_column(Float, nullable=False)
     typical_ttft_ms: Mapped[float] = mapped_column(Float, nullable=False)

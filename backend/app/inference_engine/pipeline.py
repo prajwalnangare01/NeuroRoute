@@ -31,7 +31,7 @@ from app.inference_engine.schemas import (
 )
 from app.providers.base import AttachmentPayload, ProviderConfigError, ProviderExecutionError
 from app.providers.registry import ProviderRegistry, get_provider_registry
-from app.rag_engine.retriever import RagRetriever, RetrievedChunk
+from app.rag_engine.retriever import RagRetriever, RagSearchResult, RetrievedChunk
 from app.tools.code_tool import CodeCheckResult, run_code_validator
 from app.tools.file_parser import ParsedAttachment
 from app.tools.math_tool import MathToolResult, run_math_solver
@@ -44,6 +44,35 @@ class PipelineOutput:
 
     answer_text: str
     trace: RouteTrace
+
+
+def format_history_context(
+    history: List[Dict[str, str]],
+    recent_turns: int = 4,
+    max_chars_per_turn: int = 550,
+) -> Optional[str]:
+    """Keep recent turns in full and compact older turns into a concise bulleted summary."""
+    if not history:
+        return None
+    blocks: List[str] = []
+    if len(history) > recent_turns:
+        older = history[:-recent_turns]
+        sampled = older[-6:]
+        summary_lines = [
+            f"- {item.get('role', 'user').upper()}: {' '.join((item.get('content') or '').split())[:120]}"
+            for item in sampled
+        ]
+        blocks.append(
+            f"EARLIER CONVERSATION SUMMARY ({len(older)} earlier messages compacted):\n"
+            + "\n".join(summary_lines)
+        )
+    recent = history[-recent_turns:]
+    convo_lines = [
+        f"{item.get('role', 'user').upper()}: {(item.get('content') or '')[:max_chars_per_turn]}"
+        for item in recent
+    ]
+    blocks.append("RECENT CONVERSATION CONTEXT:\n" + "\n".join(convo_lines))
+    return "\n\n".join(blocks)
 
 
 class AdaptiveInferencePipeline:
@@ -213,20 +242,32 @@ class AdaptiveInferencePipeline:
         code_res: CodeCheckResult,
         web_res: WebLookupResult,
         attachments: List[ParsedAttachment],
+        rag_invoked: bool = False,
+        rag_confidence: str = "none",
+        rag_total_chunks: int = 0,
     ) -> str:
         sections: List[str] = []
 
         if history:
-            recent = history[-6:]
-            convo_lines = [f"{item['role'].upper()}: {item['content'][:600]}" for item in recent]
-            sections.append("CONVERSATION CONTEXT:\n" + "\n".join(convo_lines))
+            history_block = format_history_context(history, recent_turns=4, max_chars_per_turn=550)
+            if history_block:
+                sections.append(history_block)
 
         if rag_chunks:
             chunk_lines = [
                 f"[Source: {c.source_name} | chunk #{c.chunk_index} | score={c.score}]\n{c.text}"
                 for c in rag_chunks
             ]
-            sections.append("RETRIEVED KNOWLEDGE & DOCUMENT EXCERPTS:\n" + "\n\n".join(chunk_lines))
+            prefix = "RETRIEVED KNOWLEDGE & DOCUMENT EXCERPTS"
+            if rag_confidence == "low":
+                prefix += " (LOW MATCH CONFIDENCE — quote only facts explicitly supported below)"
+            sections.append(f"{prefix}:\n" + "\n\n".join(chunk_lines))
+        elif rag_invoked:
+            sections.append(
+                f"DOCUMENT SEARCH NOTE:\nKnowledge base / uploaded document search checked {rag_total_chunks} "
+                "chunk(s) and found NO matching passages. Do NOT guess or invent document details; clearly inform "
+                "the user that the provided documents do not contain this information."
+            )
 
         tool_notes: List[str] = []
         if math_res.invoked:
@@ -409,7 +450,13 @@ class AdaptiveInferencePipeline:
         })
 
         # Stage 3: Model/Tool Graph Generation
-        est_in_tokens = max(80, len(query) // 4 + (160 if complexity.requires_rag else 60))
+        doc_chars = sum(len(item.extracted_text or "") for item in parsed_items if item.modality == "document")
+        history_chars = sum(len(h.get("content", "")) for h in (history or [])[-6:])
+        est_in_tokens = max(
+            80,
+            (len(query) + min(doc_chars, 6000) + min(history_chars, 3600)) // 4
+            + (160 if complexity.requires_rag else 60),
+        )
         user_budget_usd = max(
             0.0001,
             float(
@@ -513,6 +560,7 @@ class AdaptiveInferencePipeline:
         # Stage 4a: Optional RAG Retrieval
         rag_chunks: List[RetrievedChunk] = []
         rag_latency_ms = 0
+        rag_res = RagSearchResult()
         if plan.use_rag:
             await _emit({"type": "stage", "stage": "rag", "status": "running", "label": "Searching Knowledge Base & documents (BM25)..."})
             inline_docs = [
@@ -529,10 +577,18 @@ class AdaptiveInferencePipeline:
                     component_type="rag",
                     status="ok",
                     latency_ms=rag_latency_ms,
-                    detail=f"Retrieved {len(rag_chunks)} chunks from {rag_res.total_corpus_chunks} total corpus chunks",
+                    detail=(
+                        f"Retrieved {len(rag_chunks)} chunks from {rag_res.total_corpus_chunks} corpus chunks "
+                        f"(confidence={rag_res.retrieval_confidence}, top_score={rag_res.top_score:.2f})"
+                    ),
                 )
             )
-            await _emit({"type": "stage", "stage": "rag", "status": "done", "label": f"BM25 RAG: {len(rag_chunks)} chunk(s) ({rag_latency_ms}ms)"})
+            await _emit({
+                "type": "stage",
+                "stage": "rag",
+                "status": "done",
+                "label": f"BM25 RAG: {len(rag_chunks)} chunk(s) • {rag_res.retrieval_confidence} match ({rag_latency_ms}ms)",
+            })
         else:
             steps.append(
                 ExecutionStepRecord(
@@ -620,6 +676,9 @@ class AdaptiveInferencePipeline:
             code_res=code_res,
             web_res=web_res,
             attachments=parsed_items,
+            rag_invoked=rag_res.invoked,
+            rag_confidence=rag_res.retrieval_confidence,
+            rag_total_chunks=rag_res.total_corpus_chunks,
         )
         concise_hint = " Be concise, accurate, and direct." if complexity.difficulty in ("easy", "high_risk") else ""
         system_prompt = (

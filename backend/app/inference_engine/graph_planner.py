@@ -146,6 +146,8 @@ def build_execution_plan(
         is_manual_target = override_spec is not None and spec.model_id == override_spec.model_id
         ineligible_reason: Optional[str] = None
         est_cost = _projected_cost(spec, base_max_tokens)
+        model_ctx = int(getattr(spec, "context_window", 32768) or 32768)
+        total_needed_tokens = estimated_input_tokens + base_max_tokens
 
         if not spec.is_enabled:
             ineligible_reason = "Model disabled in settings"
@@ -153,6 +155,8 @@ def build_execution_plan(
             ineligible_reason = "Does not support vision input"
         elif complexity.requires_audio and not spec.supports_audio:
             ineligible_reason = "Does not support audio input"
+        elif not is_manual_target and total_needed_tokens > model_ctx:
+            ineligible_reason = f"Estimated {total_needed_tokens} tokens exceeds {model_ctx:,} token context window"
         elif not is_manual_target and downgrade_cheap and spec.tier == "large":
             ineligible_reason = "Downgraded from large tier by user approval choice"
         elif not is_manual_target and complexity.difficulty == "high_risk" and not spec.supports_reasoning:
@@ -189,6 +193,7 @@ def build_execution_plan(
             if s.is_enabled
             and (not complexity.requires_vision or s.supports_vision)
             and (not complexity.requires_audio or s.supports_audio)
+            and (estimated_input_tokens + base_max_tokens) <= int(getattr(s, "context_window", 32768) or 32768)
             and _projected_cost(s, base_max_tokens) <= budget_usd
             and (not require_configured_provider or registry.is_provider_configured(s.provider))
         ]
@@ -205,6 +210,13 @@ def build_execution_plan(
                 and (not complexity.requires_audio or s.supports_audio)
                 and (not require_configured_provider or registry.is_provider_configured(s.provider))
             ]
+            ctx_safe_relaxed = [
+                s
+                for s in relaxed
+                if (estimated_input_tokens + 128) <= int(getattr(s, "context_window", 32768) or 32768)
+            ]
+            if ctx_safe_relaxed:
+                relaxed = ctx_safe_relaxed
             if relaxed:
                 # Pick lowest-cost models first and trim output token cap to respect tight budgets
                 relaxed.sort(key=lambda s: _projected_cost(s, 128))

@@ -71,6 +71,7 @@ def _ensure_additive_columns(engine) -> None:
             ("positive_feedback_count", "INTEGER NOT NULL DEFAULT 0"),
             ("negative_feedback_count", "INTEGER NOT NULL DEFAULT 0"),
             ("adaptive_score_offset", "FLOAT NOT NULL DEFAULT 0.0"),
+            ("context_window", "INTEGER NOT NULL DEFAULT 32768"),
         ],
         "scoring_policies": [
             ("max_budget_per_query_usd", "FLOAT NOT NULL DEFAULT 0.02"),

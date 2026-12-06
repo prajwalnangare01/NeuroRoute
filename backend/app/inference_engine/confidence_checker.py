@@ -104,9 +104,17 @@ def evaluate_confidence(
     chunks = rag_chunks or []
     if complexity.requires_rag:
         if not chunks:
-            score -= 0.14
-            reasons.append("RAG was triggered but zero matching chunks were found")
+            abstained = any(
+                phrase in lower
+                for phrase in ("do not contain", "not found in", "no matching", "not mentioned in", "not present in")
+            )
             signals["rag_overlap"] = 0.0
+            signals["rag_abstained"] = abstained
+            if abstained:
+                reasons.append("Model appropriately noted missing document evidence")
+            else:
+                score -= 0.14
+                reasons.append("RAG was triggered but zero matching chunks were found")
         else:
             chunk_tokens = set()
             for ch in chunks:

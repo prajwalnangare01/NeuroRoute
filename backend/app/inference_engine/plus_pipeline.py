@@ -15,7 +15,7 @@ from app.inference_engine.complexity_estimator import estimate_complexity
 from app.inference_engine.confidence_checker import evaluate_confidence
 from app.inference_engine.decomposer import SubtaskSpec, _looks_potentially_multi_part, decompose_query
 from app.inference_engine.graph_planner import build_execution_plan, evaluate_approval_requirement
-from app.inference_engine.pipeline import AdaptiveInferencePipeline, PipelineOutput
+from app.inference_engine.pipeline import AdaptiveInferencePipeline, PipelineOutput, format_history_context
 from app.inference_engine.prompt_cache import (
     PromptCacheService,
     build_scope_key,
@@ -127,8 +127,9 @@ class NeuroRoutePlusPipeline:
 
         sections: List[str] = []
         if history:
-            recent = history[-4:]
-            sections.append("CONVERSATION CONTEXT:\n" + "\n".join(f"{m['role'].upper()}: {m['content'][:320]}" for m in recent))
+            history_block = format_history_context(history, recent_turns=4, max_chars_per_turn=320)
+            if history_block:
+                sections.append(history_block)
         if branch.rag_chunks:
             sections.append(
                 "RETRIEVED KNOWLEDGE:\n"
