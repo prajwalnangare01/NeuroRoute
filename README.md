@@ -7,7 +7,7 @@
 ![React 18](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7.3-646CFF?logo=vite&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-3ECF8E?logo=supabase&logoColor=white)
-![Tests](https://img.shields.io/badge/Pytest-16%20Passed-059669)
+![Tests](https://img.shields.io/badge/Pytest-19%20Passed-059669)
 
 Built for **SpectoV National Hackathon SNH'26 — Challenge `SNH-AI-02`**.
 
@@ -26,7 +26,7 @@ Most AI applications send every query through a static pipeline (`Input -> Singl
 5. **Execution Layer** runs only the planned nodes (using keep-alive HTTP connection pools and SSE streaming).
 6. **Confidence Evaluator** scores the output using completeness, hedging, truncation, deterministic tool agreement, and retrieval overlap.
 7. **Escalation / Verification Gate** either returns early when confident or escalates to a second verifier model.
-8. **Telemetry & Feedback Loop** persists the full DAG trace, token/cost/TTFT metrics, and user ratings (`+1`/`-1`) to adjust future routing offsets.
+8. **Telemetry & Quality-Gated Self-Optimization** persists the full DAG trace and token/cost/TTFT metrics, automatically updating model routing offsets (`+0.15` on early stop, `-0.30` on escalation) with automatic rollback if escalation rates spike.
 
 ---
 
@@ -57,10 +57,10 @@ NeuroRoute implements a full-stack orchestration engine in **FastAPI** and **Rea
 
 - **Complexity-Aware Inference:** Rule-based prompt, attachment, and risk analyzer (`easy`, `moderate`, `high_risk`) across 7 categories (`general`, `math`, `coding`, `knowledge_qa`, `web_lookup`, `multimodal`, `high_stakes_reasoning`).
 - **Dynamic Execution Graph Generation:** Constructs per-request `GraphNode` and `GraphEdge` topologies marking executed, escalated, cached, and pruned components.
-- **Adaptive Model & Tool Selection:** Normalized multi-objective scoring (`capability`, `typical TTFT`, `standard request cost`) paired with modality eligibility filtering (`vision`, `audio`, `reasoning`) and conditional tools (`BM25 RAG`, AST `math_solver`, Python/JSON `code_validator`, Wikipedia/DuckDuckGo `web_lookup`).
-- **Confidence-Based Verification & Conditional Escalation:** Multi-signal calibration (`evaluate_confidence`) triggers automatic escalation to a second model whenever confidence falls below threshold (default `0.75`) or `high_risk` verification is enabled.
-- **Cost & Latency Awareness:** Two-tier exact/semantic prompt cache (`prompt_cache.py`), in-process metadata cache (`meta_cache.py`), pooled HTTP/SSE clients (`get_pooled_async_client`), per-tier token caps, and USD budget guardrails.
-- **Execution Transparency & Self-Optimization:** Full step timelines stored in PostgreSQL/SQLite (`route_trace` JSON) plus `+1`/`-1` user feedback that updates `ModelSpec.adaptive_score_offset` (`[-10.0, +10.0]`).
+- **Adaptive Model & Tool Selection:** Normalized multi-objective scoring (`capability`, `typical TTFT`, `standard request cost`) paired with modality (`vision`, `audio`, `reasoning`) and `context_window` eligibility filtering, conditional tools (`BM25 RAG` with retrieval-confidence checks, AST `math_solver`, Python/JSON `code_validator`, Wikipedia/DuckDuckGo `web_lookup`), and safe failover.
+- **Confidence-Based Verification & Conditional Escalation:** Multi-signal calibration (`evaluate_confidence`) handles honest RAG abstentions and triggers automatic escalation to a second model whenever confidence falls below threshold (default `0.75`) or `high_risk` verification is enabled.
+- **Cost, Budget & Latency Awareness:** Two-tier exact/semantic prompt cache (`prompt_cache.py`), in-process metadata cache (`meta_cache.py`), pooled HTTP/SSE clients (`get_pooled_async_client`), automatic long-chat history compaction, per-query USD budget caps, and an **`Ask If Over Budget`** permission prompt when a suggested model exceeds the user's cap.
+- **Execution Transparency & Quality-Gated Self-Optimization:** Full step timelines stored in PostgreSQL/SQLite (`route_trace` JSON), live **Usage Impact** savings dashboard, and automatic `adaptive_score_offset` updates (`[-10.0, +10.0]`) with quality-gate rollback when a model's escalation rate crosses `35%`.
 - **Adaptive-vs-Fixed Benchmarking:** Reproducible evaluation runner comparing a 5-component Fixed Heavy baseline against Adaptive NeuroRoute across 6 standardized cases.
 
 ---
@@ -112,13 +112,13 @@ flowchart TD
 3. **Complexity Estimation ([`complexity_estimator.py`](backend/app/inference_engine/complexity_estimator.py)):**
    Computes a bounded score `[0.05, 1.0]` and classifies requests into `easy`, `moderate`, or `high_risk` using word/character count, multi-part markers, uploaded modalities, KB/document cues, regex arithmetic triggers, code keywords, and high-stakes domain cues.
 4. **Graph Planning ([`graph_planner.py`](backend/app/inference_engine/graph_planner.py)):**
-   Filters enabled models for modality (`vision`, `audio`), high-risk reasoning support, API key readiness, and tier capability floors (`55` easy / `72` moderate / `82` high-risk, relaxing capability floor only if zero models qualify). Builds `GraphNode` and `GraphEdge` definitions reflecting active vs. pruned paths.
+   Filters enabled models for modality (`vision`, `audio`), `context_window` fit, high-risk reasoning support, API key readiness, and tier capability floors (`55` easy / `72` moderate / `82` high-risk, relaxing capability floor only if zero models qualify). Checks projected cost against the user's `Budget per Query` (auto-running when covered, or prompting in chat when `Ask If Over Budget` is active). Builds `GraphNode` and `GraphEdge` definitions reflecting active vs. pruned paths.
 5. **Parallel Execution in `NeuroRoute Plus` ([`decomposer.py`](backend/app/inference_engine/decomposer.py), [`plus_pipeline.py`](backend/app/inference_engine/plus_pipeline.py)):**
    If `mode=plus` is enabled and the prompt contains multiple deliverables, splits it deterministically (`AND`, `;`, numbered lists) or via a small LLM into up to 3 branches, prepares each branch's local RAG/tools upfront, runs model HTTP calls concurrently via `asyncio.gather(..., return_exceptions=True)`, and merges outputs.
-6. **Provider Execution ([`providers/`](backend/app/providers/)):**
-   Streams SSE chunks from Groq (`allam-2-7b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b` with `reasoning_effort="low"`) and OpenAI (`gpt-4o-mini` if configured), and sends multimodal REST payloads to Google Gemini (`gemini-3.5-flash-lite`, `gemini-3.5-flash`). Automatically fails over to the next eligible configured model on retryable HTTP `429`/`5xx` errors.
-7. **Confidence Evaluation & Escalation ([`confidence_checker.py`](backend/app/inference_engine/confidence_checker.py), [`pipeline.py`](backend/app/inference_engine/pipeline.py)):**
-   Checks output quality objectively and escalates if confidence is below threshold or high-risk verification is active and USD budget headroom remains.
+6. **Context Compaction, RAG Confidence & Provider Execution ([`retriever.py`](backend/app/rag_engine/retriever.py), [`providers/`](backend/app/providers/)):**
+   Compacts older chat turns (`format_history_context`) while keeping the latest 4 turns verbatim, scores BM25 RAG retrieval confidence (`high`/`low`/`none`) with anti-hallucination abstention prompts, streams SSE chunks from Groq/OpenAI, sends multimodal REST payloads to Google Gemini, and fails over automatically on retryable HTTP `429`/`5xx` errors.
+7. **Confidence Evaluation, Escalation & Quality Gate ([`confidence_checker.py`](backend/app/inference_engine/confidence_checker.py), [`meta_cache.py`](backend/app/database/meta_cache.py)):**
+   Checks output quality objectively (including honest RAG abstentions), escalates if confidence is below threshold or high-risk verification is active with budget headroom, and updates `adaptive_score_offset` with automatic quality-gate rollback if escalation rates spike.
 8. **Persistence & Streaming ([`chat.py`](backend/app/api/chat.py)):**
    Emits live `stage`, `token`, `token_reset`, and `complete` SSE events and persists sessions, messages, telemetry, and `route_trace` JSON to PostgreSQL or SQLite.
 
@@ -416,7 +416,7 @@ Open **`http://localhost:5173`** in your browser.
 ### Running Tests & Production Build
 
 ```powershell
-# Run backend unit & integration tests (16 tests)
+# Run backend unit & integration tests (19 tests)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 
@@ -435,15 +435,16 @@ npm run build
 | `GET` / `POST` | `/api/chat/sessions` | List all conversation threads or create a new session |
 | `GET` / `DELETE` | `/api/chat/sessions/{session_uid}` | Retrieve full session history with `route_trace` or delete thread |
 | `POST` | `/api/chat/send` | Synchronous multipart chat inference (`query`, `mode=standard\|plus`, `priority`, `model_id`, `files`) |
-| `POST` | `/api/chat/stream` | Server-Sent Events (`text/event-stream`) emitting live pipeline `stage`, `token`, `token_reset`, and `complete` events |
-| `POST` | `/api/chat/messages/{message_id}/feedback` | Submit `+1`/`-1` rating; invalidates unhelpful cached answers and updates `adaptive_score_offset` |
+| `POST` | `/api/chat/stream` | Server-Sent Events (`text/event-stream`) emitting live pipeline `stage`, `token`, `token_reset`, `approval_required`, and `complete` events |
+| `GET` | `/api/impact` | Aggregated user usage savings, cache hit rate, and model-tier distribution |
 | `GET` | `/api/knowledge` | List indexed Knowledge Base documents and chunk counts |
 | `POST` | `/api/knowledge/upload` | Parse, chunk, and index `.pdf`, `.txt`, `.md`, `.csv`, `.json`, or code files; invalidates RAG prompt cache |
 | `DELETE` | `/api/knowledge/{doc_uid}` | Delete a Knowledge Base document and its chunks |
 | `GET` | `/api/benchmarks` | Fetch latest and recent `BenchmarkRun` summaries and per-case results |
 | `POST` | `/api/benchmarks/run` | Run Fixed Heavy vs. Adaptive benchmark (`mode`: `auto`, `live`, or `simulated_offline`) |
-| `GET` | `/api/settings` | List provider readiness, scoring policies, and model pool telemetry/offsets (never returns secret keys) |
+| `GET` | `/api/settings` | List provider readiness, scoring policies, execution controls, and model pool telemetry/offsets (never returns secret keys) |
 | `PATCH` | `/api/settings/models/{model_id}` | Enable or disable a model in the active pool |
+| `PUT` | `/api/settings/controls` | Update per-query USD budget (`max_budget_per_query_usd`) and permission mode (`auto` \| `ask_expensive`) |
 | `PUT` | `/api/settings/policy` | Update default capability/latency/cost weights and confidence threshold |
 | `DELETE` | `/api/settings/cache` | Clear L1 and L2 prompt cache entries |
 
