@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity,
   BarChart3,
-  BookOpen,
   Compass,
   Menu,
   MessageSquare,
@@ -18,10 +16,8 @@ import { prefetchSettings } from '../utils/settingsCache'
 
 const UTILITY_NAV = [
   { to: '/about', label: 'About Project', icon: Compass },
-  { to: '/knowledge', label: 'Knowledge Base', icon: BookOpen },
-  { to: '/benchmarks', label: 'Benchmarks', icon: Activity },
   { to: '/impact', label: 'Usage Impact', icon: BarChart3 },
-  { to: '/settings', label: 'Settings & Models', icon: Settings },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export function AppShell({
@@ -34,6 +30,7 @@ export function AppShell({
   children,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(15)
   const [pendingDeleteSession, setPendingDeleteSession] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const navigate = useNavigate()
@@ -75,6 +72,9 @@ export function AppShell({
   const providers = health?.connected_providers || {}
   const liveCount = Object.values(providers).filter(Boolean).length
 
+  const visibleSessions = sessions.slice(0, visibleCount)
+  const remainingSessions = Math.max(0, sessions.length - visibleCount)
+
   const SidebarContent = (
     <div className="flex h-full flex-col bg-white border-r border-border-default">
       {/* Brand header */}
@@ -93,8 +93,8 @@ export function AppShell({
             <div className="text-sm font-semibold tracking-tight text-text-heading leading-tight">
               NeuroRoute
             </div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-              Adaptive Inference
+            <div className="text-[11px] font-medium text-text-muted">
+              Adaptive Inference Engine
             </div>
           </div>
         </button>
@@ -122,7 +122,7 @@ export function AppShell({
 
       {/* Conversation History */}
       <div className="flex-1 overflow-y-auto px-2.5 pb-3">
-        <div className="px-2 pb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-muted">
+        <div className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
           Conversations
         </div>
         {sessions.length === 0 ? (
@@ -133,7 +133,7 @@ export function AppShell({
           </div>
         ) : (
           <div className="space-y-1">
-            {sessions.map((sess) => {
+            {visibleSessions.map((sess) => {
               const isActive =
                 activeSessionUid === sess.session_uid &&
                 (location.pathname === '/' || location.pathname.startsWith('/chat'))
@@ -153,7 +153,7 @@ export function AppShell({
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{sess.title || 'New Chat'}</div>
                     {sess.last_model_used && (
-                      <div className="truncate font-mono text-[10px] text-text-muted">
+                      <div className="truncate text-[11px] text-text-muted">
                         {sess.last_model_used}
                       </div>
                     )}
@@ -175,6 +175,16 @@ export function AppShell({
                 </div>
               )
             })}
+            {remainingSessions > 0 && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 15)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-primary hover:bg-surface-subtle transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5 flex-shrink-0" />
+                <span>See more</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -207,20 +217,6 @@ export function AppShell({
             </NavLink>
           )
         })}
-
-        {/* Live telemetry pill */}
-        <div className="mt-2 rounded-lg border border-border-default bg-surface-subtle px-2.5 py-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-mono uppercase tracking-wider text-text-muted">Providers</span>
-            <span className={`font-medium ${liveCount > 0 ? 'text-state-verified' : 'text-state-risk'}`}>
-              {liveCount > 0 ? `${liveCount} Live` : 'Needs API Key'}
-            </span>
-          </div>
-          <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-text-muted">
-            <span>DB: {health?.database_backend || 'connecting...'}</span>
-            <span>{health?.enabled_model_count ?? 0} models</span>
-          </div>
-        </div>
       </div>
     </div>
   )

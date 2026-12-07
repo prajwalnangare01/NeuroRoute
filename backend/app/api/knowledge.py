@@ -83,6 +83,9 @@ async def upload_knowledge_doc(file: UploadFile = File(...), db: Session = Depen
     get_prompt_cache().invalidate_rag(db)
     db.commit()
     get_metadata_cache().invalidate(db)
+    from app.rag_engine.retriever import invalidate_kb_cache
+
+    invalidate_kb_cache(db)
     db.refresh(doc)
     return {"document": _serialize_doc(doc)}
 
@@ -96,4 +99,7 @@ def delete_knowledge_doc(doc_uid: str, db: Session = Depends(get_db)) -> dict:
     get_prompt_cache().invalidate_rag(db)
     db.commit()
     get_metadata_cache().invalidate(db)
+    from app.rag_engine.retriever import invalidate_kb_cache
+
+    invalidate_kb_cache(db)
     return {"deleted": True, "doc_uid": doc_uid}

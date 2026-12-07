@@ -287,6 +287,14 @@ class AdaptiveInferencePipeline:
         if media_notes:
             sections.append("ATTACHED MULTIMODAL MEDIA:\n" + "\n".join(media_notes))
 
+        extraction_warnings = [
+            f"- {item.extraction_warning}"
+            for item in attachments
+            if getattr(item, "extraction_warning", "")
+        ]
+        if extraction_warnings:
+            sections.append("FILE EXTRACTION WARNINGS:\n" + "\n".join(extraction_warnings))
+
         sections.append(f"USER REQUEST:\n{query}")
         return "\n\n".join(sections)
 
@@ -431,7 +439,12 @@ class AdaptiveInferencePipeline:
         # Stage 1 & 2: Complexity estimation (reads pre-warmed metadata cache for 0ms DB overhead)
         est_start = time.perf_counter()
         models, policy, has_kb = get_metadata_cache().get_bundle(db, priority_override=priority_override)
-        complexity = estimate_complexity(query, parsed_items, has_knowledge_base_docs=has_kb)
+        complexity = estimate_complexity(
+            query,
+            parsed_items,
+            has_knowledge_base_docs=has_kb,
+            history=history,
+        )
         est_ms = max(1, int(round((time.perf_counter() - est_start) * 1000)))
         steps.append(
             ExecutionStepRecord(

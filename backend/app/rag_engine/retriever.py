@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -10,6 +11,41 @@ from typing import Dict, Iterable, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.database.models import KnowledgeChunk, KnowledgeDocument
+
+_KB_CACHE_LOCK = threading.Lock()
+_KB_CHUNK_CACHE: Dict[int, List[Tuple[str, str, int, str, str]]] = {}
+
+
+def warm_kb_cache(db: Session) -> List[Tuple[str, str, int, str, str]]:
+    """Load Knowledge Base chunks into memory per database engine to eliminate remote DB latency."""
+    bkey = id(db.get_bind())
+    rows = (
+        db.query(KnowledgeChunk, KnowledgeDocument)
+        .join(KnowledgeDocument, KnowledgeChunk.document_id == KnowledgeDocument.id)
+        .all()
+    )
+    kb_items: List[Tuple[str, str, int, str, str]] = [
+        (
+            doc_row.filename,
+            doc_row.doc_uid,
+            chunk_row.chunk_index,
+            chunk_row.text_content,
+            "knowledge_base",
+        )
+        for chunk_row, doc_row in rows
+    ]
+    with _KB_CACHE_LOCK:
+        _KB_CHUNK_CACHE[bkey] = kb_items
+    return kb_items
+
+
+def invalidate_kb_cache(db: Optional[Session] = None) -> None:
+    """Clear cached Knowledge Base chunks after document upload or deletion."""
+    with _KB_CACHE_LOCK:
+        if db is None:
+            _KB_CHUNK_CACHE.clear()
+        else:
+            _KB_CHUNK_CACHE.pop(id(db.get_bind()), None)
 
 _STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "have", "has",
@@ -160,21 +196,12 @@ class RagRetriever:
                 corpus.append((filename, f"upload-{idx_doc}", c_idx, chunk, "chat_attachment"))
 
         if db is not None:
-            rows = (
-                db.query(KnowledgeChunk, KnowledgeDocument)
-                .join(KnowledgeDocument, KnowledgeChunk.document_id == KnowledgeDocument.id)
-                .all()
-            )
-            for chunk_row, doc_row in rows:
-                corpus.append(
-                    (
-                        doc_row.filename,
-                        doc_row.doc_uid,
-                        chunk_row.chunk_index,
-                        chunk_row.text_content,
-                        "knowledge_base",
-                    )
-                )
+            bkey = id(db.get_bind())
+            with _KB_CACHE_LOCK:
+                kb_items = _KB_CHUNK_CACHE.get(bkey)
+            if kb_items is None:
+                kb_items = warm_kb_cache(db)
+            corpus.extend(kb_items)
 
         query_tokens = tokenize_text(query)
         chunks = self._score_bm25(query_tokens, corpus, top_k=top_k)

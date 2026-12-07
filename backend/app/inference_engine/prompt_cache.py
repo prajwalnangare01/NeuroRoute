@@ -336,11 +336,13 @@ class PromptCacheService:
                         break
 
     def flush_hit_db(self, db: Session, cache_uid: str) -> None:
-        row = db.query(PromptCacheEntry).filter(PromptCacheEntry.cache_uid == cache_uid).first()
-        if row is not None:
-            row.hit_count = int(row.hit_count or 0) + 1
-            row.last_hit_at = datetime.now(timezone.utc)
-            db.add(row)
+        db.query(PromptCacheEntry).filter(PromptCacheEntry.cache_uid == cache_uid).update(
+            {
+                PromptCacheEntry.hit_count: PromptCacheEntry.hit_count + 1,
+                PromptCacheEntry.last_hit_at: datetime.now(timezone.utc),
+            },
+            synchronize_session=False,
+        )
 
     def store(
         self,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Coins, KeyRound, Loader2, Pencil, Save, Settings as SettingsIcon, ShieldAlert, Trash2, X, Zap } from 'lucide-react'
+import { Coins, Loader2, Pencil, Save, Settings as SettingsIcon, ShieldAlert, Trash2, X, Zap } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { Button } from '../components/Button'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -231,49 +231,15 @@ export function SettingsPage({ onSettingsUpdated }) {
     )
   }
 
-  const providers = data?.connected_providers || {}
-
   return (
     <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8">
         <div className="border-b border-border-default pb-4 sm:pb-5">
           <div className="flex items-center gap-2">
             <SettingsIcon className="h-5 w-5 text-primary flex-shrink-0" />
-            <h1 className="text-lg sm:text-xl font-semibold text-text-heading">Settings, Providers & Routing Policy</h1>
+            <h1 className="text-lg sm:text-xl font-semibold text-text-heading">Settings</h1>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-text-muted">
-            API keys remain strictly server-side in <code className="font-mono text-xs">backend/.env</code> and are never exposed to the browser.
-          </p>
         </div>
-
-        {/* Provider Readiness */}
-        <section className="space-y-3">
-          <h2 className="text-xs font-mono uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-            <KeyRound className="h-3.5 w-3.5 text-primary" />
-            Connected Model Providers (Database: {data?.database_backend})
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[
-              { key: 'google', name: 'Google Gemini', env: 'GEMINI_API_KEY', note: 'Multimodal Vision/Audio + Small/Strong tiers' },
-              { key: 'groq', name: 'Groq Cloud', env: 'GROQ_API_KEY', note: 'Ultra-low latency Llama 3.1 8B & 3.3 70B' },
-              { key: 'openai', name: 'OpenAI (Optional)', env: 'OPENAI_API_KEY', note: 'GPT-4o Mini verifier / medium tier' },
-            ].map((item) => {
-              const ok = Boolean(providers[item.key])
-              return (
-                <div key={item.key} className="rounded-xl border border-border-default bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-sm text-text-heading">{item.name}</span>
-                    <StatusBadge tone={ok ? 'verified' : 'risk'}>{ok ? 'Connected' : 'Missing Key'}</StatusBadge>
-                  </div>
-                  <p className="mt-1.5 text-xs text-text-muted">{item.note}</p>
-                  <div className="mt-2 font-mono text-[11px] text-text-body bg-surface-subtle rounded px-2 py-1 border border-border-default">
-                    {item.env}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
 
         {/* Prompt Cache Fast Path Stats */}
         <section className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -289,11 +255,11 @@ export function SettingsPage({ onSettingsUpdated }) {
             </div>
             <p className="text-xs text-text-muted">
               High-confidence answers are cached in PostgreSQL/SQLite so repeat or near-identical prompts short-circuit before calling any LLM.{' '}
-              <span className="font-mono text-text-heading font-medium">
+              <span className="text-text-heading font-semibold tabular-nums">
                 {data?.cache_stats?.entry_count ?? 0} cached
               </span>{' '}
               •{' '}
-              <span className="font-mono text-text-heading font-medium">
+              <span className="text-text-heading font-semibold tabular-nums">
                 {data?.cache_stats?.total_hits ?? 0} hits
               </span>
             </p>
@@ -326,7 +292,7 @@ export function SettingsPage({ onSettingsUpdated }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto flex-shrink-0">
             <select
               aria-label="Budget per Query preset"
               disabled={savingControls}
@@ -352,7 +318,7 @@ export function SettingsPage({ onSettingsUpdated }) {
                   )
                 }
               }}
-              className="rounded-lg border border-border-default bg-white px-3 py-1.5 text-xs font-medium text-text-heading shadow-sm focus:border-primary focus:outline-none"
+              className="w-full sm:w-auto rounded-lg border border-border-default bg-white px-3 py-2 sm:py-1.5 text-xs font-medium text-text-heading shadow-sm focus:border-primary focus:outline-none"
             >
               {BUDGET_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -368,7 +334,7 @@ export function SettingsPage({ onSettingsUpdated }) {
                   e.preventDefault()
                   persistControls(controlsForm, { closeCustom: true, kind: 'budget' })
                 }}
-                className="flex items-center gap-1.5"
+                className="flex items-center gap-1.5 w-full sm:w-auto"
               >
                 <input
                   type="number"
@@ -380,7 +346,7 @@ export function SettingsPage({ onSettingsUpdated }) {
                     setControlsForm((prev) => ({ ...prev, max_budget_per_query_usd: Number(e.target.value) }))
                   }
                   aria-label="Custom budget USD"
-                  className="w-24 rounded-lg border border-border-default px-2.5 py-1.5 font-mono text-xs text-text-heading"
+                  className="flex-1 sm:flex-none sm:w-24 rounded-lg border border-border-default px-2.5 py-2 sm:py-1.5 font-mono text-xs text-text-heading"
                 />
                 <Button type="submit" size="sm" loading={savingControls}>
                   Apply
@@ -410,7 +376,7 @@ export function SettingsPage({ onSettingsUpdated }) {
           <div
             role="radiogroup"
             aria-label="Execution Permission Mode"
-            className="inline-flex self-start sm:self-auto rounded-lg border border-border-default bg-surface-subtle p-1 flex-shrink-0"
+            className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-lg border border-border-default bg-surface-subtle p-1 flex-shrink-0"
           >
             <button
               type="button"
@@ -460,7 +426,7 @@ export function SettingsPage({ onSettingsUpdated }) {
                 const defaultPolicy = (data?.policies || []).find((p) => p.is_default)
                 if (defaultPolicy && policyForm.priority_name !== defaultPolicy.priority_name && !isEditingPolicy) {
                   return (
-                    <span className="font-mono text-[11px] text-text-muted">
+                    <span className="text-xs font-medium text-text-muted">
                       (Previewing {policyForm.priority_name} · Saved default: {defaultPolicy.priority_name})
                     </span>
                   )
@@ -543,7 +509,7 @@ export function SettingsPage({ onSettingsUpdated }) {
 
         {/* Model Pool Table */}
         <section className="space-y-3">
-          <h2 className="text-xs font-mono uppercase tracking-wider text-text-muted">Active Model Pool</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Active Model Pool</h2>
 
           {/* Mobile Model Cards */}
           <div className="space-y-3 md:hidden">
@@ -555,14 +521,14 @@ export function SettingsPage({ onSettingsUpdated }) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-semibold text-text-heading truncate">{m.display_name}</div>
-                    <div className="font-mono text-[10px] text-text-muted truncate">
-                      {m.provider} • {m.model_id}
+                    <div className="text-[11px] text-text-muted truncate">
+                      {m.provider} • <span className="font-mono">{m.model_id}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleToggleModel(m.model_id, m.is_enabled)}
-                    className={`flex-shrink-0 rounded-md px-2.5 py-1 font-mono text-[11px] border transition-colors ${
+                    className={`flex-shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
                       m.is_enabled
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                         : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
@@ -572,23 +538,23 @@ export function SettingsPage({ onSettingsUpdated }) {
                   </button>
                 </div>
                 <div className="text-[11px] text-text-muted">
-                  Tier: <span className="font-mono text-text-heading">{m.tier}</span> • Modalities: Text
+                  Tier: <span className="font-medium text-text-heading capitalize">{m.tier}</span> • Modalities: Text
                   {m.supports_vision ? ', Vision' : ''}
                   {m.supports_audio ? ', Audio' : ''}
                   {m.supports_coding ? ', Code' : ''}
                 </div>
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border-default/70 font-mono text-[11px] tabular-nums">
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border-default/70 text-[11px] tabular-nums">
                   <div>
                     <div className="text-[10px] text-text-muted">Cap</div>
-                    <div className="text-text-heading font-medium">{m.capability_score}</div>
+                    <div className="text-text-heading font-semibold">{m.capability_score}</div>
                   </div>
                   <div>
                     <div className="text-[10px] text-text-muted">TTFT</div>
-                    <div className="text-text-heading font-medium">{m.typical_ttft_ms} ms</div>
+                    <div className="text-text-heading font-semibold">{m.typical_ttft_ms} ms</div>
                   </div>
                   <div>
                     <div className="text-[10px] text-text-muted">Price/1M</div>
-                    <div className="text-text-heading font-medium">
+                    <div className="text-text-heading font-semibold">
                       ${m.input_cost_per_1m_usd}/${m.output_cost_per_1m_usd}
                     </div>
                   </div>
@@ -600,7 +566,7 @@ export function SettingsPage({ onSettingsUpdated }) {
           {/* Desktop Model Table */}
           <div className="hidden md:block overflow-x-auto rounded-xl border border-border-default bg-white shadow-sm">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-subtle font-mono text-[10px] uppercase text-text-muted border-b border-border-default">
+              <thead className="bg-surface-subtle text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-border-default">
                 <tr>
                   <th className="px-4 py-3">Model</th>
                   <th className="px-4 py-3">Tier</th>
@@ -617,18 +583,18 @@ export function SettingsPage({ onSettingsUpdated }) {
                   <tr key={m.model_id}>
                     <td className="px-4 py-3">
                       <div className="font-medium text-text-heading">{m.display_name}</div>
-                      <div className="font-mono text-[10px] text-text-muted">
-                        {m.provider} • {m.model_id}
+                      <div className="text-[11px] text-text-muted">
+                        {m.provider} • <span className="font-mono text-[10px]">{m.model_id}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-mono">{m.tier}</td>
+                    <td className="px-4 py-3 capitalize font-medium">{m.tier}</td>
                     <td className="px-4 py-3 text-[11px] text-text-muted">
                       Text
                       {m.supports_vision ? ', Vision' : ''}
                       {m.supports_audio ? ', Audio' : ''}
                       {m.supports_coding ? ', Code' : ''}
                     </td>
-                    <td className="px-4 py-3 font-mono tabular-nums">
+                    <td className="px-4 py-3 tabular-nums font-medium">
                       {m.capability_score}
                       {m.adaptive_score_offset !== 0 && (
                         <span
@@ -641,18 +607,18 @@ export function SettingsPage({ onSettingsUpdated }) {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-text-muted tabular-nums">
+                    <td className="px-4 py-3 text-[11px] text-text-muted tabular-nums">
                       {m.total_runs || 0} runs / {m.escalation_count || 0} esc
                     </td>
-                    <td className="px-4 py-3 font-mono tabular-nums">{m.typical_ttft_ms} ms</td>
-                    <td className="px-4 py-3 font-mono tabular-nums">
+                    <td className="px-4 py-3 tabular-nums">{m.typical_ttft_ms} ms</td>
+                    <td className="px-4 py-3 tabular-nums">
                       ${m.input_cost_per_1m_usd} / ${m.output_cost_per_1m_usd}
                     </td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => handleToggleModel(m.model_id, m.is_enabled)}
-                        className={`rounded-md px-2.5 py-1 font-mono text-[11px] border transition-colors ${
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
                           m.is_enabled
                             ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                             : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
@@ -675,7 +641,7 @@ export function SettingsPage({ onSettingsUpdated }) {
         description={
           <>
             This will remove{' '}
-            <span className="font-mono font-medium text-text-heading">
+            <span className="font-semibold text-text-heading tabular-nums">
               {data?.cache_stats?.entry_count ?? 0}
             </span>{' '}
             cached response{(data?.cache_stats?.entry_count ?? 0) === 1 ? '' : 's'} from the fast path.

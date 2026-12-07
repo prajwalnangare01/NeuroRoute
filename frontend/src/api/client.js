@@ -2,6 +2,18 @@ import axios from 'axios'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || ''
 
+export function resolveAttachmentUrl(attachment) {
+  if (!attachment) return ''
+  if (attachment.previewUrl) return attachment.previewUrl
+  if (attachment.url) {
+    return attachment.url.startsWith('http') ? attachment.url : `${baseURL}${attachment.url}`
+  }
+  if (attachment.attachment_uid) {
+    return `${baseURL}/api/chat/attachments/${attachment.attachment_uid}`
+  }
+  return ''
+}
+
 export const api = axios.create({
   baseURL,
   timeout: 45000,

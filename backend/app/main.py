@@ -28,10 +28,12 @@ async def lifespan(_: FastAPI):
     try:
         from app.api.chat import list_sessions
         from app.api.impact import get_usage_impact
+        from app.rag_engine.retriever import warm_kb_cache
 
         seed_initial_data(db)
         get_metadata_cache().warm(db)
         get_prompt_cache().warm(db)
+        warm_kb_cache(db)
         list_sessions(db)
         get_usage_impact(db)
     finally:

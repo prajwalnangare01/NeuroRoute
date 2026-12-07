@@ -4,10 +4,8 @@ import { neurorouteApi } from './api/client'
 import { AppShell } from './components/AppShell'
 import { ToastProvider, useToast } from './context/ToastContext'
 import { AboutPage } from './pages/AboutPage'
-import { BenchmarkPage } from './pages/BenchmarkPage'
 import { ChatPage } from './pages/ChatPage'
 import { ImpactPage } from './pages/ImpactPage'
-import { KnowledgePage } from './pages/KnowledgePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { evictCachedSession, prefetchSession } from './utils/sessionCache'
@@ -45,34 +43,49 @@ function NeuroRouteAppContent() {
     : null
 
   const refreshSidebar = useCallback(async () => {
-    neurorouteApi
-      .listSessions()
-      .then((sessRes) => {
-        const next = sessRes.sessions || []
-        setSessions(next)
-        writeJsonStorage(SESSIONS_CACHE_KEY, next)
-        for (const sess of next.slice(0, 3)) {
-          prefetchSession(sess.session_uid, sess.updated_at)
-        }
-      })
-      .catch(() => {
-        // Backend might still be starting up; individual pages surface actionable errors.
-      })
-      .finally(() => {
-        setSessionsLoading(false)
-      })
+    const [sessResult, healthResult] = await Promise.allSettled([
+      neurorouteApi.listSessions(),
+      neurorouteApi.getHealth(),
+    ])
 
-    neurorouteApi
-      .getHealth()
-      .then((healthRes) => {
-        setHealth(healthRes)
-        writeJsonStorage(HEALTH_CACHE_KEY, healthRes)
-      })
-      .catch(() => {})
+    if (sessResult.status === 'fulfilled') {
+      const next = sessResult.value.sessions || []
+      setSessions(next)
+      writeJsonStorage(SESSIONS_CACHE_KEY, next)
+      for (const sess of next.slice(0, 3)) {
+        prefetchSession(sess.session_uid, sess.updated_at)
+      }
+    }
+    setSessionsLoading(false)
+
+    if (healthResult.status === 'fulfilled') {
+      setHealth(healthResult.value)
+      writeJsonStorage(HEALTH_CACHE_KEY, healthResult.value)
+    }
+
+    return sessResult.status === 'fulfilled' && healthResult.status === 'fulfilled'
   }, [])
 
   useEffect(() => {
-    refreshSidebar()
+    let active = true
+    let retryTimer = null
+    let attempts = 0
+
+    const load = () => {
+      refreshSidebar().then((ok) => {
+        if (!active || ok) return
+        attempts += 1
+        if (attempts < 8) {
+          retryTimer = window.setTimeout(load, 3000)
+        }
+      })
+    }
+
+    load()
+    return () => {
+      active = false
+      if (retryTimer) window.clearTimeout(retryTimer)
+    }
   }, [refreshSidebar])
 
   const handleSessionUpdated = useCallback((updatedSession) => {
@@ -118,8 +131,6 @@ function NeuroRouteAppContent() {
           element={<ChatPage onSessionUpdated={handleSessionUpdated} health={health} />}
         />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/knowledge" element={<KnowledgePage />} />
-        <Route path="/benchmarks" element={<BenchmarkPage />} />
         <Route path="/impact" element={<ImpactPage />} />
         <Route path="/settings" element={<SettingsPage onSettingsUpdated={refreshSidebar} />} />
         <Route path="*" element={<NotFoundPage />} />

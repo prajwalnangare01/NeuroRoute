@@ -3,23 +3,25 @@ from __future__ import annotations
 import asyncio
 from collections import OrderedDict, defaultdict
 import json
+import re
 import threading
 import uuid
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.database.models import ChatMessage, ChatSession
+from app.database.models import ChatAttachment, ChatMessage, ChatSession
 from app.database.session import SessionLocal, get_db
 from app.inference_engine.pipeline import AdaptiveInferencePipeline, PipelineOutput
 from app.inference_engine.plus_pipeline import NeuroRoutePlusPipeline
 from app.inference_engine.prompt_cache import get_prompt_cache
 from app.inference_engine.schemas import ApprovalRequiredError
+from app.inference_engine.title_generator import generate_conversation_title
 from app.providers.base import ProviderConfigError, ProviderExecutionError
 from app.tools.file_parser import ParsedAttachment, parse_uploaded_file
 
@@ -201,13 +203,43 @@ def delete_session(session_uid: str, db: Session = Depends(get_db)) -> dict:
     return {"deleted": True, "session_uid": session_uid}
 
 
-def _derive_title(query: str, attachments: List[ParsedAttachment]) -> str:
-    cleaned = " ".join((query or "").strip().split())
-    if cleaned:
-        return (cleaned[:52] + "...") if len(cleaned) > 52 else cleaned
-    if attachments:
-        return f"Analysis: {attachments[0].filename}"[:55]
-    return "New Chat"
+def _safe_inline_media_type(content_type: str) -> str:
+    cleaned = (content_type or "application/octet-stream").split(";")[0].strip().lower()
+    if cleaned in {"text/html", "text/xml", "application/xml", "image/svg+xml"}:
+        return "text/plain; charset=utf-8"
+    if cleaned.startswith("text/"):
+        return f"{cleaned}; charset=utf-8"
+    if cleaned == "application/javascript":
+        return "text/plain; charset=utf-8"
+    return cleaned
+
+
+def _safe_header_filename(filename: str) -> str:
+    sanitized = re.sub(r'["\\\r\n;]+', "_", (filename or "attachment")).strip()
+    return sanitized or "attachment"
+
+
+@router.get("/attachments/{attachment_uid}")
+def get_attachment(attachment_uid: str, db: Session = Depends(get_db)) -> Response:
+    att = (
+        db.query(ChatAttachment)
+        .filter(ChatAttachment.attachment_uid == attachment_uid)
+        .first()
+    )
+    if att is None:
+        raise HTTPException(status_code=404, detail="Attachment not found.")
+
+    media_type = _safe_inline_media_type(att.content_type)
+    safe_name = _safe_header_filename(att.filename)
+    return Response(
+        content=att.raw_bytes,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_name}"',
+            "Cache-Control": "private, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 async def _prepare_chat_turn(
@@ -216,8 +248,8 @@ async def _prepare_chat_turn(
     session_uid: Optional[str],
     files: List[UploadFile],
     db: Session,
-) -> Tuple[ChatSession, ChatMessage, str, List[ParsedAttachment], List[dict]]:
-    """Validate prompt/uploads, resolve or create session, and insert the user turn."""
+) -> Tuple[str, bool, str, List[ParsedAttachment], List[dict], List[dict]]:
+    """Validate prompt/uploads, resolve session context, and check whether this is the first turn."""
     settings = get_settings()
     cleaned_query = (query or "").strip()
 
@@ -248,13 +280,17 @@ async def _prepare_chat_turn(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         parsed_attachments.append(parsed)
+        attachment_uid = uuid.uuid4().hex[:16]
         attachment_meta.append(
             {
+                "attachment_uid": attachment_uid,
                 "filename": parsed.filename,
                 "content_type": parsed.content_type,
                 "modality": parsed.modality,
                 "char_count": parsed.char_count,
                 "page_count": parsed.page_count,
+                "size_bytes": len(parsed.raw_bytes),
+                "url": f"/api/chat/attachments/{attachment_uid}",
             }
         )
 
@@ -276,8 +312,8 @@ async def _prepare_chat_turn(
 
     resolved_uid = sess.session_uid if sess is not None else (session_uid or uuid.uuid4().hex[:12])
     history = [{"role": m.role, "content": m.content} for m in sess.messages[-8:]] if sess is not None else []
-    derived_title = _derive_title(cleaned_query, parsed_attachments)
-    return resolved_uid, derived_title, cleaned_query, parsed_attachments, attachment_meta, history
+    needs_title = sess is None or (sess.title == "New Chat" and len(sess.messages) == 0)
+    return resolved_uid, needs_title, cleaned_query, parsed_attachments, attachment_meta, history
 
 
 def _persist_turn_messages(
@@ -287,28 +323,54 @@ def _persist_turn_messages(
     derived_title: str,
     cleaned_query: str,
     attachment_meta: List[dict],
+    parsed_attachments: Optional[List[ParsedAttachment]] = None,
     output: PipelineOutput,
+    is_new_session: bool = False,
 ) -> Tuple[ChatSession, ChatMessage, ChatMessage]:
-    sess = db.query(ChatSession).filter(ChatSession.session_uid == session_uid).first()
+    now_utc = datetime.now(timezone.utc)
+    sess = None if is_new_session else db.query(ChatSession).filter(ChatSession.session_uid == session_uid).first()
     if sess is None:
-        sess = ChatSession(session_uid=session_uid, title=derived_title)
+        sess = ChatSession(
+            session_uid=session_uid,
+            title=derived_title,
+            created_at=now_utc,
+            updated_at=now_utc,
+        )
         db.add(sess)
-        db.flush()
     elif sess.title == "New Chat" and len(sess.messages) == 0:
         sess.title = derived_title
 
     user_msg = ChatMessage(
-        session_id=sess.id,
+        session=sess,
         role="user",
         content=cleaned_query,
         attachments=attachment_meta,
+        created_at=now_utc,
     )
     db.add(user_msg)
-    db.flush()
+    if attachment_meta:
+        db.flush()
+
+    for meta, parsed in zip(attachment_meta, parsed_attachments or []):
+        att_uid = meta.get("attachment_uid")
+        if not att_uid:
+            continue
+        db.add(
+            ChatAttachment(
+                attachment_uid=att_uid,
+                session_id=sess.id,
+                message_id=user_msg.id,
+                filename=parsed.filename,
+                content_type=parsed.content_type,
+                modality=parsed.modality,
+                size_bytes=len(parsed.raw_bytes),
+                raw_bytes=parsed.raw_bytes,
+            )
+        )
 
     trace = output.trace
     assistant_msg = ChatMessage(
-        session_id=sess.id,
+        session=sess,
         role="assistant",
         content=output.answer_text,
         attachments=[],
@@ -325,14 +387,12 @@ def _persist_turn_messages(
         output_tokens=trace.total_output_tokens,
         cost_usd=trace.total_cost_usd,
         route_trace=trace.model_dump(),
+        created_at=now_utc,
     )
     db.add(assistant_msg)
-    sess.updated_at = datetime.now(timezone.utc)
+    sess.updated_at = now_utc
     db.commit()
     _invalidate_sessions_cache(db, session_uid=sess.session_uid)
-    db.refresh(sess)
-    db.refresh(user_msg)
-    db.refresh(assistant_msg)
     return sess, user_msg, assistant_msg
 
 
@@ -350,7 +410,7 @@ async def send_message(
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    resolved_uid, derived_title, cleaned_query, parsed_attachments, attachment_meta, history = await _prepare_chat_turn(
+    resolved_uid, needs_title, cleaned_query, parsed_attachments, attachment_meta, history = await _prepare_chat_turn(
         query=query, session_uid=session_uid, files=files, db=db
     )
 
@@ -390,13 +450,28 @@ async def send_message(
             content={"error_code": "provider_error", "detail": str(exc)},
         )
 
+    derived_title = (
+        await generate_conversation_title(
+            db=db,
+            query=cleaned_query,
+            answer_text=output.answer_text,
+            attachments=parsed_attachments,
+            settings=settings,
+            allow_llm=not downgrade_cheap,
+        )
+        if needs_title
+        else "New Chat"
+    )
+
     sess, user_msg, assistant_msg = _persist_turn_messages(
         db,
         session_uid=resolved_uid,
         derived_title=derived_title,
         cleaned_query=cleaned_query,
         attachment_meta=attachment_meta,
+        parsed_attachments=parsed_attachments,
         output=output,
+        is_new_session=not bool(session_uid),
     )
 
     return {
@@ -421,7 +496,7 @@ async def stream_message(
 ):
     """Stream real-time pipeline stages and generated tokens via Server-Sent Events (SSE)."""
     settings = get_settings()
-    resolved_uid, derived_title, cleaned_query, parsed_attachments, attachment_meta, history = await _prepare_chat_turn(
+    resolved_uid, needs_title, cleaned_query, parsed_attachments, attachment_meta, history = await _prepare_chat_turn(
         query=query, session_uid=session_uid, files=files, db=db
     )
     is_plus = (mode or "").strip().lower() == "plus"
@@ -452,13 +527,27 @@ async def stream_message(
                     downgrade_cheap=downgrade_cheap,
                     on_event=on_event,
                 )
+                derived_title = (
+                    await generate_conversation_title(
+                        db=stream_db,
+                        query=cleaned_query,
+                        answer_text=output.answer_text,
+                        attachments=parsed_attachments,
+                        settings=settings,
+                        allow_llm=not downgrade_cheap,
+                    )
+                    if needs_title
+                    else "New Chat"
+                )
                 active_sess, user_msg_row, assistant_msg = _persist_turn_messages(
                     stream_db,
                     session_uid=resolved_uid,
                     derived_title=derived_title,
                     cleaned_query=cleaned_query,
                     attachment_meta=attachment_meta,
+                    parsed_attachments=parsed_attachments,
                     output=output,
+                    is_new_session=not bool(session_uid),
                 )
                 await queue.put({
                     "type": "complete",

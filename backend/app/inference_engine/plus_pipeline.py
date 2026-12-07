@@ -56,6 +56,9 @@ class _PreparedBranch:
     math_res: MathToolResult
     code_res: CodeCheckResult
     attachments: List[ParsedAttachment]
+    rag_invoked: bool = False
+    rag_confidence: str = "none"
+    rag_total_chunks: int = 0
 
 
 @dataclass
@@ -131,10 +134,26 @@ class NeuroRoutePlusPipeline:
             if history_block:
                 sections.append(history_block)
         if branch.rag_chunks:
+            prefix = "RETRIEVED KNOWLEDGE"
+            if branch.rag_confidence == "low":
+                prefix += " (LOW MATCH CONFIDENCE — quote only facts explicitly supported below)"
             sections.append(
-                "RETRIEVED KNOWLEDGE:\n"
+                f"{prefix}:\n"
                 + "\n\n".join(f"[{c.source_name}] {c.text}" for c in branch.rag_chunks)
             )
+        elif branch.rag_invoked:
+            sections.append(
+                f"DOCUMENT SEARCH NOTE:\nKnowledge base / uploaded document search checked {branch.rag_total_chunks} "
+                "chunk(s) and found NO matching passages. Do NOT guess or invent document details; clearly inform "
+                "the user that the provided documents do not contain this information."
+            )
+        extraction_warnings = [
+            f"- {item.extraction_warning}"
+            for item in branch.attachments
+            if getattr(item, "extraction_warning", "")
+        ]
+        if extraction_warnings:
+            sections.append("FILE EXTRACTION WARNINGS:\n" + "\n".join(extraction_warnings))
         tool_notes: List[str] = []
         if branch.math_res.invoked:
             tool_notes.append(f"- Math Solver ({branch.math_res.status}): {branch.math_res.result_text}")
@@ -527,12 +546,18 @@ class NeuroRoutePlusPipeline:
 
             rag_chunks: List[RetrievedChunk] = []
             rag_latency_ms = 0
+            rag_invoked = False
+            rag_confidence = "none"
+            rag_total_chunks = 0
             if plan.use_rag:
                 rag_res = self.retriever.retrieve(
                     query=sub.instruction, db=db, inline_documents=inline_docs, top_k=3
                 )
                 rag_chunks = rag_res.chunks
                 rag_latency_ms = rag_res.latency_ms
+                rag_invoked = rag_res.invoked
+                rag_confidence = rag_res.retrieval_confidence
+                rag_total_chunks = rag_res.total_corpus_chunks
                 all_rag_chunks.extend(rag_chunks)
 
             math_res = run_math_solver(sub.instruction) if "math_solver" in plan.tools_to_invoke else MathToolResult()
@@ -549,6 +574,9 @@ class NeuroRoutePlusPipeline:
                     math_res=math_res,
                     code_res=code_res,
                     attachments=branch_att,
+                    rag_invoked=rag_invoked,
+                    rag_confidence=rag_confidence,
+                    rag_total_chunks=rag_total_chunks,
                 )
             )
 

@@ -41,6 +41,12 @@ _SYNTH_EXPLICIT_RE = re.compile(
     re.IGNORECASE,
 )
 
+_SEQUENTIAL_DEP_RE = re.compile(
+    r"\b(?:based\s+on\s+(?:that|it|step\s*1|the\s+above)|using\s+(?:that|its|the\s+above|those)|"
+    r"for\s+that\s+exact|for\s+the\s+(?:schema|function|code)\s+above|then\s+(?:test|verify|use|explain)\s+it)\b",
+    re.IGNORECASE,
+)
+
 _HIGH_RISK_WORDS = (
     "architecture", "security", "audit", "fault-tolerant", "production",
     "compliance", "distributed", "consensus", "verify", "safeguard",
@@ -183,6 +189,15 @@ async def decompose_query(
 ) -> DecompositionResult:
     """Analyze whether a prompt splits into 2-3 parallel sub-tasks with sub-ms deterministic fast path."""
     started = time.perf_counter()
+
+    if _SEQUENTIAL_DEP_RE.search(query):
+        return DecompositionResult(
+            is_multi_part=False,
+            subtasks=[SubtaskSpec(branch_id="branch_1", title="Single Task", instruction=query)],
+            latency_ms=max(1, int(round((time.perf_counter() - started) * 1000))),
+            model_used="heuristic_gate",
+            reason="Sequential dependency detected — keeping single cohesive execution path",
+        )
 
     if not _looks_potentially_multi_part(query):
         return DecompositionResult(

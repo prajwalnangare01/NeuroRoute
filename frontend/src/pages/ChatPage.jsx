@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Cpu,
+  ExternalLink,
   FileText,
   GitBranch,
   Image as ImageIcon,
@@ -17,7 +18,12 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { extractApiError, neurorouteApi } from '../api/client'
+import { extractApiError, neurorouteApi, resolveAttachmentUrl } from '../api/client'
+import {
+  AttachmentViewerModal,
+  isAudioAttachment,
+  isImageAttachment,
+} from '../components/AttachmentViewerModal'
 import { Button } from '../components/Button'
 import { ComposerMenu } from '../components/ComposerMenu'
 import { MarkdownContent } from '../components/MarkdownContent'
@@ -25,7 +31,7 @@ import { RouteDrawer } from '../components/RouteDrawer'
 import { StatusBadge } from '../components/StatusBadge'
 import { useToast } from '../context/ToastContext'
 import { fetchSessionDeduped, getCachedSession, setCachedSession } from '../utils/sessionCache'
-import { fetchSettingsCached } from '../utils/settingsCache'
+import { fetchSettingsCached, getCachedSettings } from '../utils/settingsCache'
 
 const STARTER_PROMPTS = [
   {
@@ -73,15 +79,22 @@ const PLUS_STARTER_PROMPTS = [
   },
 ]
 
-function AttachmentChip({ file, onRemove }) {
+function AttachmentChip({ file, onPreview, onRemove }) {
   const isImg = file.type?.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name)
   const isAudio = file.type?.startsWith('audio/') || /\.(mp3|wav|ogg|m4a)$/i.test(file.name)
   const Icon = isImg ? ImageIcon : isAudio ? Music : FileText
 
   return (
     <div className="inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 py-1 text-xs text-text-heading">
-      <Icon className="h-3.5 w-3.5 text-primary flex-shrink-0" />
-      <span className="max-w-[180px] truncate">{file.name}</span>
+      <button
+        type="button"
+        onClick={onPreview}
+        className="inline-flex items-center gap-1.5 min-w-0 hover:text-primary transition-colors text-left"
+        title={`Preview ${file.name}`}
+      >
+        <Icon className="h-3.5 w-3.5 text-primary flex-shrink-0" />
+        <span className="max-w-[180px] truncate">{file.name}</span>
+      </button>
       {onRemove && (
         <button
           type="button"
@@ -170,13 +183,18 @@ export function ChatPage({ onSessionUpdated, health }) {
   const [routingMode, setRoutingMode] = useState('standard') // 'standard' | 'plus'
   const [priority, setPriority] = useState('')
   const [selectedModel, setSelectedModel] = useState('')
-  const [availableModels, setAvailableModels] = useState([])
-  const [executionControls, setExecutionControls] = useState(null)
+  const [availableModels, setAvailableModels] = useState(
+    () => (getCachedSettings()?.models || []).filter((m) => m.is_enabled)
+  )
+  const [executionControls, setExecutionControls] = useState(
+    () => getCachedSettings()?.execution_controls || null
+  )
   const [pendingApprovalsByChat, setPendingApprovalsByChat] = useState({})
   const [sendingSessionKey, setSendingSessionKey] = useState(null)
   const [files, setFiles] = useState([])
   const [configError, setConfigError] = useState('')
   const [selectedTraceMsg, setSelectedTraceMsg] = useState(null)
+  const [viewingAttachment, setViewingAttachment] = useState(null)
 
   const currentSessionKey = sessionUid || '__new__'
   const pendingApproval = pendingApprovalsByChat[currentSessionKey] || null
@@ -187,24 +205,53 @@ export function ChatPage({ onSessionUpdated, health }) {
   const bottomRef = useRef(null)
   const skipNextFetchRef = useRef(null)
   const revealedDuringStreamRef = useRef(0)
+  const objectUrlsRef = useRef([])
   const activeSessionKeyRef = useRef(currentSessionKey)
   const pendingApprovalsRef = useRef(pendingApprovalsByChat)
   activeSessionKeyRef.current = currentSessionKey
   pendingApprovalsRef.current = pendingApprovalsByChat
 
+  const createTrackedObjectUrl = (file) => {
+    const url = URL.createObjectURL(file)
+    objectUrlsRef.current.push(url)
+    return url
+  }
+
+  useEffect(() => {
+    return () => {
+      for (const url of objectUrlsRef.current) {
+        URL.revokeObjectURL(url)
+      }
+      objectUrlsRef.current = []
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
-    fetchSettingsCached()
-      .then((res) => {
-        if (!active) return
-        setAvailableModels((res?.models || []).filter((m) => m.is_enabled))
-        if (res?.execution_controls) setExecutionControls(res.execution_controls)
-      })
-      .catch(() => {
-        // Health banner handles offline / unconfigured state
-      })
+    let retryTimer = null
+    let attempts = 0
+
+    const loadModels = () => {
+      fetchSettingsCached()
+        .then((res) => {
+          if (!active) return
+          const enabled = (res?.models || []).filter((m) => m.is_enabled)
+          setAvailableModels(enabled)
+          if (res?.execution_controls) setExecutionControls(res.execution_controls)
+        })
+        .catch(() => {
+          if (!active) return
+          attempts += 1
+          if (attempts < 8) {
+            retryTimer = window.setTimeout(loadModels, 3000)
+          }
+        })
+    }
+
+    loadModels()
     return () => {
       active = false
+      if (retryTimer) window.clearTimeout(retryTimer)
     }
   }, [health])
 
@@ -318,7 +365,17 @@ export function ChatPage({ onSessionUpdated, health }) {
     setTypingState(null)
     revealedDuringStreamRef.current = 0
 
-    const optimisticAttachments = sourceFiles.map((f) => ({ filename: f.name, content_type: f.type }))
+    const optimisticAttachments = sourceFiles.map((f) => ({
+      filename: f.name,
+      content_type: f.type,
+      modality: f.type?.startsWith('image/')
+        ? 'image'
+        : f.type?.startsWith('audio/')
+          ? 'audio'
+          : 'document',
+      size_bytes: f.size,
+      previewUrl: createTrackedObjectUrl(f),
+    }))
     const tempId = existingTempId || `temp-${Date.now()}`
     const tempUser = {
       id: tempId,
@@ -503,20 +560,20 @@ export function ChatPage({ onSessionUpdated, health }) {
         <div
           role="tablist"
           aria-label="NeuroRoute inference mode"
-          className="inline-flex items-center rounded-xl border border-border-default bg-surface-subtle p-1 shadow-sm"
+          className="inline-flex max-w-full items-center rounded-xl border border-border-default bg-surface-subtle p-1 shadow-sm"
         >
           <button
             type="button"
             role="tab"
             aria-selected={routingMode === 'standard'}
             onClick={() => setRoutingMode('standard')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all ${
               routingMode === 'standard'
                 ? 'bg-white text-text-heading shadow-sm border border-border-default/80'
                 : 'text-text-muted hover:text-text-heading border border-transparent'
             }`}
           >
-            <Zap className={`h-3.5 w-3.5 ${routingMode === 'standard' ? 'text-primary' : 'text-text-muted'}`} />
+            <Zap className={`h-3.5 w-3.5 flex-shrink-0 ${routingMode === 'standard' ? 'text-primary' : 'text-text-muted'}`} />
             <span>NeuroRoute</span>
           </button>
 
@@ -525,32 +582,32 @@ export function ChatPage({ onSessionUpdated, health }) {
             role="tab"
             aria-selected={routingMode === 'plus'}
             onClick={() => setRoutingMode('plus')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all ${
               routingMode === 'plus'
                 ? 'bg-white text-text-heading shadow-sm border border-sky-200 ring-1 ring-primary/15'
                 : 'text-text-muted hover:text-text-heading border border-transparent'
             }`}
           >
-            <Sparkles className={`h-3.5 w-3.5 ${routingMode === 'plus' ? 'text-primary' : 'text-text-muted'}`} />
-            <span>NeuroRoute Plus</span>
-            <span className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-primary border border-sky-200">
+            <Sparkles className={`h-3.5 w-3.5 flex-shrink-0 ${routingMode === 'plus' ? 'text-primary' : 'text-text-muted'}`} />
+            <span className="truncate">NeuroRoute Plus</span>
+            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary border border-sky-200 flex-shrink-0">
               Beta
             </span>
           </button>
         </div>
 
         {routingMode === 'plus' && (
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-mono text-text-muted">
-            <span className="text-primary font-medium">Smart Task Splitting</span>
-            <span>•</span>
-            <span>Cuts cost & wait time by matching easy and hard parts to the right models</span>
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-2 text-center text-[11px] text-text-muted">
+            <span className="text-primary font-semibold">Smart Task Splitting</span>
+            <span className="hidden sm:inline">•</span>
+            <span>Cuts cost &amp; wait time by matching easy and hard parts to the right models</span>
           </div>
         )}
 
         {executionControls && (
           <Link
             to="/settings"
-            className="mt-1.5 inline-flex items-center gap-2 rounded-full border border-border-default bg-white/80 px-2.5 py-0.5 text-[10px] font-mono text-text-muted hover:border-primary/40 hover:text-primary transition-colors"
+            className="mt-1.5 inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full border border-border-default bg-white/80 px-3 py-0.5 text-center text-[11px] font-medium text-text-muted hover:border-primary/40 hover:text-primary transition-colors tabular-nums"
           >
             <span>
               {Math.abs(Number(executionControls.max_budget_per_query_usd || 0.02) - 0.02) < 1e-6
@@ -582,10 +639,7 @@ export function ChatPage({ onSessionUpdated, health }) {
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link to="/settings" className="font-medium text-primary hover:underline">
-                      Check Provider Readiness →
-                    </Link>
-                    <Link to="/benchmarks" className="font-medium text-primary hover:underline">
-                      Run Offline Architecture Benchmark →
+                      Check Settings →
                     </Link>
                   </div>
                 </div>
@@ -640,11 +694,11 @@ export function ChatPage({ onSessionUpdated, health }) {
                       onClick={() => handleSelectStarterPrompt(item.prompt)}
                       className="group rounded-xl border border-border-default bg-white p-3.5 hover:border-primary/40 hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.99] transition-all"
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                         <span className="text-xs font-semibold text-text-heading group-hover:text-primary">
                           {item.title}
                         </span>
-                        <span className="font-mono text-[10px] rounded bg-surface-subtle px-1.5 py-0.5 text-text-muted border border-border-default">
+                        <span className="flex-shrink-0 text-[11px] font-medium rounded bg-surface-subtle px-2 py-0.5 text-text-muted border border-border-default">
                           {item.tag}
                         </span>
                       </div>
@@ -661,16 +715,62 @@ export function ChatPage({ onSessionUpdated, health }) {
                 <div key={msg.id} className="flex justify-end">
                   <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm text-white shadow-sm space-y-2 break-words">
                     {msg.attachments?.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {msg.attachments.map((att, idx) => (
-                          <span
-                            key={`${att.filename}-${idx}`}
-                            className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-mono max-w-full"
-                          >
-                            <FileText className="h-3 w-3 flex-shrink-0" />
-                            <span className="truncate">{att.filename}</span>
-                          </span>
-                        ))}
+                      <div className="flex flex-wrap gap-2">
+                        {msg.attachments.map((att, idx) => {
+                          const attUrl = resolveAttachmentUrl(att)
+                          const isImg = isImageAttachment(att)
+                          const isAudio = isAudioAttachment(att)
+                          const Icon = isImg ? ImageIcon : isAudio ? Music : FileText
+
+                          if (isImg && attUrl) {
+                            return (
+                              <button
+                                key={`${att.attachment_uid || att.filename}-${idx}`}
+                                type="button"
+                                onClick={() => setViewingAttachment(att)}
+                                className="group relative overflow-hidden rounded-xl border border-white/25 bg-white/10 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                title={`Open ${att.filename}`}
+                              >
+                                <img
+                                  src={attUrl}
+                                  alt={att.filename}
+                                  className="max-h-48 max-w-[240px] object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                />
+                                <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1.5 bg-slate-900/60 px-2 py-1 text-[11px] font-medium text-white opacity-95">
+                                  <span className="truncate">{att.filename}</span>
+                                  <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                                </span>
+                              </button>
+                            )
+                          }
+
+                          if (attUrl) {
+                            return (
+                              <button
+                                key={`${att.attachment_uid || att.filename}-${idx}`}
+                                type="button"
+                                onClick={() => setViewingAttachment(att)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-xs font-medium text-white transition-colors max-w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                title={`Open ${att.filename}`}
+                              >
+                                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                                <span className="truncate">{att.filename}</span>
+                                <ExternalLink className="h-3 w-3 flex-shrink-0 opacity-80" />
+                              </button>
+                            )
+                          }
+
+                          return (
+                            <span
+                              key={`${att.filename}-${idx}`}
+                              title="Original file unavailable for older messages"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-xs font-medium text-white/90 max-w-full"
+                            >
+                              <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                              <span className="truncate">{att.filename}</span>
+                            </span>
+                          )
+                        })}
                       </div>
                     )}
                     <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
@@ -692,22 +792,22 @@ export function ChatPage({ onSessionUpdated, health }) {
                         <span className="inline-flex items-center gap-1.5 font-medium text-text-heading">
                           <Cpu className="h-3.5 w-3.5 text-primary" />
                           Answered by <span className="text-primary">{msg.model_used || 'Unknown'}</span>
-                          <span className="font-mono text-[10px] text-text-muted">
+                          <span className="text-[11px] text-text-muted">
                             ({msg.provider_used} • {msg.tier_used})
                           </span>
                         </span>
                         <span>•</span>
                         {msg.route_trace?.ttft_ms ? (
-                          <span className="font-mono tabular-nums" title="Time to First Token / Total latency">
+                          <span className="tabular-nums font-medium" title="Time to First Token / Total latency">
                             TTFT {msg.route_trace.ttft_ms}ms · {msg.latency_ms}ms total
                           </span>
                         ) : (
-                          <span className="font-mono tabular-nums">{msg.latency_ms} ms</span>
+                          <span className="tabular-nums font-medium">{msg.latency_ms} ms</span>
                         )}
                         <span>•</span>
-                        <span className="font-mono tabular-nums">${Number(msg.cost_usd || 0).toFixed(6)}</span>
+                        <span className="tabular-nums font-medium">${Number(msg.cost_usd || 0).toFixed(6)}</span>
                         <span>•</span>
-                        <span className="font-mono tabular-nums">
+                        <span className="tabular-nums font-medium">
                           Conf {((msg.confidence_score || 0) * 100).toFixed(0)}%
                         </span>
                         {msg.route_trace?.cache_hit && (
@@ -778,7 +878,7 @@ export function ChatPage({ onSessionUpdated, health }) {
                   liveStages.map((s) => (
                     <span
                       key={s.stage}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                         s.status === 'done'
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                           : 'border-sky-200 bg-sky-50 text-primary'
@@ -827,7 +927,7 @@ export function ChatPage({ onSessionUpdated, health }) {
                     {pendingApproval.headline || `Use ${pendingApproval.planned_model_name}?`}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-text-muted flex-shrink-0">
+                <span className="text-[11px] font-medium text-text-muted flex-shrink-0 tabular-nums">
                   Budget $
                   {(() => {
                     const cap = Number(pendingApproval.budget_cap_usd || 0.02)
@@ -841,14 +941,15 @@ export function ChatPage({ onSessionUpdated, health }) {
                   {pendingApproval.explanation || pendingApproval.summary}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-end gap-1.5 flex-shrink-0">
-                  <Button size="sm" variant="ghost" onClick={handleCancelApproval}>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-1.5 flex-shrink-0 w-full sm:w-auto">
+                  <Button size="sm" variant="ghost" onClick={handleCancelApproval} className="w-full sm:w-auto">
                     Cancel
                   </Button>
                   {pendingApproval.can_downgrade && (
                     <Button
                       size="sm"
                       variant="secondary"
+                      className="w-full sm:w-auto"
                       title={`Run quick low-cost ${pendingApproval.downgrade_model_name || 'Small'} model within budget`}
                       onClick={() =>
                         handleSend(pendingApproval.query, {
@@ -865,6 +966,7 @@ export function ChatPage({ onSessionUpdated, health }) {
                   <Button
                     size="sm"
                     variant="primary"
+                    className="w-full sm:w-auto"
                     onClick={() =>
                       handleSend(pendingApproval.query, {
                         approved: true,
@@ -887,6 +989,14 @@ export function ChatPage({ onSessionUpdated, health }) {
                   <AttachmentChip
                     key={`${file.name}-${idx}`}
                     file={file}
+                    onPreview={() =>
+                      setViewingAttachment({
+                        filename: file.name,
+                        content_type: file.type,
+                        size_bytes: file.size,
+                        previewUrl: createTrackedObjectUrl(file),
+                      })
+                    }
                     onRemove={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
                   />
                 ))}
@@ -932,6 +1042,16 @@ export function ChatPage({ onSessionUpdated, health }) {
                   menuTitle="Choose Model"
                   ariaLabel="Select model"
                   align="left"
+                  onOpen={() => {
+                    if (availableModels.length === 0) {
+                      fetchSettingsCached()
+                        .then((res) => {
+                          setAvailableModels((res?.models || []).filter((m) => m.is_enabled))
+                          if (res?.execution_controls) setExecutionControls(res.execution_controls)
+                        })
+                        .catch(() => {})
+                    }
+                  }}
                 />
 
                 <ComposerMenu
@@ -963,7 +1083,7 @@ export function ChatPage({ onSessionUpdated, health }) {
               </button>
             </div>
           </div>
-          <div className="mt-1.5 hidden sm:block text-center font-mono text-[10px] text-text-muted">
+          <div className="mt-1.5 hidden sm:block text-center text-[11px] text-text-muted">
             NeuroRoute dynamically selects models, RAG, tools, and verification per query.
           </div>
         </div>
@@ -971,6 +1091,12 @@ export function ChatPage({ onSessionUpdated, health }) {
 
       {/* Expandable Route Inspector Drawer */}
       <RouteDrawer message={selectedTraceMsg} onClose={() => setSelectedTraceMsg(null)} />
+
+      {/* Attachment Viewer Modal (Images, PDFs, Documents, Audio) */}
+      <AttachmentViewerModal
+        attachment={viewingAttachment}
+        onClose={() => setViewingAttachment(null)}
+      />
     </div>
   )
 }

@@ -309,3 +309,51 @@ def test_context_window_rag_confidence_quality_rollback_and_history_compaction()
         assert "Turn 7 detailed discussion content" in compacted
     finally:
         db.close()
+
+
+def test_corner_cases_followup_scanned_pdf_plus_rag_seq_dep_and_math_filter():
+    import io
+    from pypdf import PdfWriter
+    from app.inference_engine.complexity_estimator import estimate_complexity
+    from app.inference_engine.decomposer import decompose_query
+    from app.inference_engine.plus_pipeline import _PreparedBranch
+    from app.tools.file_parser import parse_uploaded_file
+    from app.tools.math_tool import run_math_solver
+
+    # 1. Follow-up inherits RAG and moderate difficulty from prior turn
+    followup_comp = estimate_complexity(
+        "Now add section 2 details",
+        has_knowledge_base_docs=True,
+        history=[{"role": "user", "content": "According to the Apex Cloud SLA policy documentation, what is the uptime target?"}],
+    )
+    assert followup_comp.requires_rag is True
+    assert followup_comp.difficulty != "easy"
+
+    # 2. Scanned / image-only PDF emits extraction warning
+    buf = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer.write(buf)
+    scanned = parse_uploaded_file("scan.pdf", "application/pdf", buf.getvalue())
+    assert scanned.page_count == 1
+    assert scanned.char_count == 0
+    assert "scanned or image-only PDF" in scanned.extraction_warning
+
+    # 3. _PreparedBranch carries RAG confidence metadata for Plus abstention note
+    assert "rag_invoked" in _PreparedBranch.__dataclass_fields__
+    assert "rag_confidence" in _PreparedBranch.__dataclass_fields__
+
+    # 4. Sequential dependency keeps dependent multi-part prompt on single cohesive path
+    dec = asyncio.run(
+        decompose_query(
+            query="Design a SQL user schema AND then test it using that exact schema.",
+            models=[],
+            registry=ProviderRegistry(),
+        )
+    )
+    assert dec.is_multi_part is False
+    assert "Sequential dependency" in dec.reason
+
+    # 5. Math solver ignores version/HTTP ranges while keeping real math
+    assert run_math_solver("Compare Python 3.12 vs 3.14 and HTTP 429-500 codes").invoked is False
+    assert run_math_solver("Calculate 15% of 240").numeric_value == 36.0

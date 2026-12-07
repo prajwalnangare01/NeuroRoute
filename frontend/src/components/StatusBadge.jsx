@@ -19,10 +19,10 @@ const PIPS = {
 export function StatusBadge({ tone = 'neutral', children, showPip = true }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-mono text-[10px] uppercase tracking-wider font-medium ${TONES[tone] || TONES.neutral}`}
+      className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold tracking-tight leading-tight ${TONES[tone] || TONES.neutral}`}
     >
-      {showPip && <span className={`w-1.5 h-1.5 rounded-full ${PIPS[tone] || PIPS.neutral}`} />}
-      {children}
+      {showPip && <span className={`w-1.5 h-1.5 flex-shrink-0 rounded-full ${PIPS[tone] || PIPS.neutral}`} />}
+      <span className="truncate">{children}</span>
     </span>
   )
 }

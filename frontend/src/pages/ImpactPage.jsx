@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { BarChart3, Clock, Coins, Database, Info, Loader2, RefreshCw, ShieldCheck, Zap } from 'lucide-react'
+import { BarChart3, Clock, Coins, Database, Loader2, RefreshCw, ShieldCheck, Zap } from 'lucide-react'
 import { extractApiError, neurorouteApi } from '../api/client'
 import { Button } from '../components/Button'
 import { StatusBadge } from '../components/StatusBadge'
@@ -84,7 +84,6 @@ export function ImpactPage() {
   }, [])
 
   const totals = data?.totals
-  const methodology = data?.methodology
 
   return (
     <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-8">
@@ -118,7 +117,7 @@ export function ImpactPage() {
             Aggregating cumulative telemetry...
           </div>
         ) : !totals || totals.total_queries === 0 ? (
-          <div className="rounded-xl border border-border-default bg-white p-10 text-center space-y-3 shadow-sm">
+          <div className="rounded-xl border border-border-default bg-white p-6 sm:p-10 text-center space-y-3 shadow-sm">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-sky-50 text-primary">
               <BarChart3 className="h-5 w-5" />
             </div>
@@ -155,63 +154,63 @@ export function ImpactPage() {
             {/* 4 Hero KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <div className="rounded-xl border border-border-default bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                   <span>Est. Cost Saved</span>
                   <Coins className="h-3.5 w-3.5 text-state-verified" />
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="text-2xl font-semibold text-state-verified tabular-nums">
                     {formatUsd(totals.estimated_cost_saved_usd)}
                   </span>
-                  <span className="font-mono text-xs font-medium text-state-verified">
+                  <span className="text-xs font-semibold text-state-verified tabular-nums">
                     ({totals.cost_saved_pct}%)
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-text-muted">
+                <div className="mt-1.5 text-xs font-medium text-text-muted tabular-nums">
                   Spent {formatUsd(totals.actual_cost_usd)} vs est. {formatUsd(totals.estimated_baseline_cost_usd)}
                 </div>
               </div>
 
               <div className="rounded-xl border border-border-default bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                   <span>Est. Time Saved</span>
                   <Clock className="h-3.5 w-3.5 text-state-verified" />
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="text-2xl font-semibold text-state-verified tabular-nums">
                     {formatDurationMs(totals.estimated_time_saved_ms)}
                   </span>
-                  <span className="font-mono text-xs font-medium text-state-verified">
+                  <span className="text-xs font-semibold text-state-verified tabular-nums">
                     ({totals.time_saved_pct}%)
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-text-muted">
+                <div className="mt-1.5 text-xs font-medium text-text-muted tabular-nums">
                   Avg turn: {Math.round(totals.avg_latency_ms)} ms • {totals.total_tokens.toLocaleString()} tokens
                 </div>
               </div>
 
               <div className="rounded-xl border border-border-default bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-text-muted">
-                  <span>Fast-Tier & Cache Offload</span>
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                  <span>Fast-Tier &amp; Cache Offload</span>
                   <Zap className="h-3.5 w-3.5 text-primary" />
                 </div>
                 <div className="mt-1 text-2xl font-semibold text-text-heading tabular-nums">
                   {totals.fast_tier_offload_pct}%
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-text-muted">
+                <div className="mt-1.5 text-xs font-medium text-text-muted tabular-nums">
                   Cache hits: {totals.cache_hits} ({totals.cache_entry_count} cached entries)
                 </div>
               </div>
 
               <div className="rounded-xl border border-border-default bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                   <span>Verifier Calls Avoided</span>
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" />
                 </div>
                 <div className="mt-1 text-2xl font-semibold text-primary tabular-nums">
                   {totals.early_stop_rate_pct}%
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-text-muted">
+                <div className="mt-1.5 text-xs font-medium text-text-muted tabular-nums">
                   {totals.early_stopped_count} early stops • {totals.escalated_count} escalated • {totals.avg_confidence_pct}% conf
                 </div>
               </div>
@@ -220,16 +219,16 @@ export function ImpactPage() {
             {/* Visual Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5">
                   <h2 className="text-sm font-semibold text-text-heading">Routing Distribution by Compute Tier</h2>
-                  <span className="font-mono text-[10px] uppercase text-text-muted">Measured turns</span>
+                  <span className="text-[11px] font-medium text-text-muted">Measured turns</span>
                 </div>
-                <div className="h-56 w-full">
+                <div className="h-52 sm:h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.tier_breakdown}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
+                      <YAxis width={34} allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
                       <Tooltip
                         formatter={(value, name) =>
                           name === 'count' ? [`${value} queries`, 'Queries'] : [value, name]
@@ -246,16 +245,17 @@ export function ImpactPage() {
               </div>
 
               <div className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5">
                   <h2 className="text-sm font-semibold text-text-heading">Cumulative Cost Saved Across Turns (USD)</h2>
-                  <span className="font-mono text-[10px] uppercase text-text-muted">Last {data.timeline.length} turns</span>
+                  <span className="text-[11px] font-medium text-text-muted">Last {data.timeline.length} turns</span>
                 </div>
-                <div className="h-56 w-full">
+                <div className="h-52 sm:h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={data.timeline}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis dataKey="turn" tick={{ fontSize: 11, fill: '#475569' }} />
                       <YAxis
+                        width={54}
                         tick={{ fontSize: 10, fill: '#475569' }}
                         tickFormatter={(v) => `$${Number(v).toFixed(4)}`}
                       />
@@ -277,12 +277,12 @@ export function ImpactPage() {
 
             {/* Model Execution Breakdown */}
             <div className="rounded-xl border border-border-default bg-white p-4 sm:p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <div className="flex items-center gap-2">
                   <Database className="h-4 w-4 text-primary" />
                   <h2 className="text-sm font-semibold text-text-heading">Measured Execution by Model</h2>
                 </div>
-                <span className="font-mono text-[10px] uppercase text-text-muted">
+                <span className="text-[11px] font-medium text-text-muted">
                   {data.model_breakdown.length} models used
                 </span>
               </div>
@@ -302,7 +302,7 @@ export function ImpactPage() {
                         {m.tier}
                       </StatusBadge>
                     </div>
-                    <div className="flex items-center justify-between font-mono text-[11px] text-text-muted tabular-nums">
+                    <div className="flex items-center justify-between text-xs font-medium text-text-muted tabular-nums">
                       <span>{m.runs} runs</span>
                       <span>{m.avg_latency_ms} ms avg</span>
                       <span>{formatUsd(m.actual_cost_usd)}</span>
@@ -314,9 +314,9 @@ export function ImpactPage() {
 
             {/* Recent Queries Ledger */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <h2 className="text-sm font-semibold text-text-heading">Recent Query Savings Ledger</h2>
-                <span className="font-mono text-[10px] uppercase text-text-muted">
+                <span className="text-[11px] font-medium text-text-muted">
                   Latest {data.recent_queries.length} turns
                 </span>
               </div>
@@ -336,11 +336,11 @@ export function ImpactPage() {
                       {q.plus_used && <StatusBadge tone="neutral" showPip={false}>Plus Parallel</StatusBadge>}
                       {q.escalated && <StatusBadge tone="risk" showPip={false}>Escalated</StatusBadge>}
                     </div>
-                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border-default/70 font-mono text-[11px] text-text-muted tabular-nums">
-                      <div>Spent: <span className="text-text-heading">{formatUsd(q.actual_cost_usd)}</span></div>
-                      <div>Saved: <span className="text-state-verified">{formatUsd(q.cost_saved_usd)}</span></div>
-                      <div>Latency: <span className="text-text-heading">{q.actual_latency_ms} ms</span></div>
-                      <div>Time saved: <span className="text-state-verified">{formatDurationMs(q.time_saved_ms)}</span></div>
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border-default/70 text-xs text-text-muted tabular-nums">
+                      <div>Spent: <span className="font-medium text-text-heading">{formatUsd(q.actual_cost_usd)}</span></div>
+                      <div>Saved: <span className="font-medium text-state-verified">{formatUsd(q.cost_saved_usd)}</span></div>
+                      <div>Latency: <span className="font-medium text-text-heading">{q.actual_latency_ms} ms</span></div>
+                      <div>Time saved: <span className="font-medium text-state-verified">{formatDurationMs(q.time_saved_ms)}</span></div>
                     </div>
                   </div>
                 ))}
@@ -349,7 +349,7 @@ export function ImpactPage() {
               {/* Desktop table */}
               <div className="hidden md:block overflow-x-auto rounded-xl border border-border-default bg-white shadow-sm">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-surface-subtle font-mono text-[10px] uppercase text-text-muted border-b border-border-default">
+                  <thead className="bg-surface-subtle text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-border-default">
                     <tr>
                       <th className="px-4 py-3">Query</th>
                       <th className="px-4 py-3">Routed Path</th>
@@ -362,7 +362,7 @@ export function ImpactPage() {
                   <tbody className="divide-y divide-border-default">
                     {data.recent_queries.map((q) => (
                       <tr key={`impact-row-${q.message_id}`} className="hover:bg-surface-subtle/40">
-                        <td className="px-4 py-2.5 max-w-xs truncate text-text-heading" title={q.query_preview}>
+                        <td className="px-4 py-2.5 max-w-xs truncate text-text-heading font-medium" title={q.query_preview}>
                           {q.query_preview}
                         </td>
                         <td className="px-4 py-2.5">
@@ -374,16 +374,16 @@ export function ImpactPage() {
                             {q.escalated && <StatusBadge tone="risk" showPip={false}>Escalated</StatusBadge>}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 font-mono tabular-nums text-text-body">
+                        <td className="px-4 py-2.5 tabular-nums font-medium text-text-body">
                           {formatUsd(q.actual_cost_usd)}
                         </td>
-                        <td className="px-4 py-2.5 font-mono tabular-nums font-medium text-state-verified">
+                        <td className="px-4 py-2.5 tabular-nums font-semibold text-state-verified">
                           +{formatUsd(q.cost_saved_usd)}
                         </td>
-                        <td className="px-4 py-2.5 font-mono tabular-nums text-text-body">
+                        <td className="px-4 py-2.5 tabular-nums font-medium text-text-body">
                           {q.actual_latency_ms} ms
                         </td>
-                        <td className="px-4 py-2.5 font-mono tabular-nums font-medium text-state-verified">
+                        <td className="px-4 py-2.5 tabular-nums font-semibold text-state-verified">
                           +{formatDurationMs(q.time_saved_ms)}
                         </td>
                       </tr>
@@ -391,17 +391,6 @@ export function ImpactPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-
-            {/* Transparent Methodology Disclosure */}
-            <div className="rounded-xl border border-border-default bg-surface-subtle/70 p-4 text-xs text-text-muted space-y-1.5">
-              <div className="flex items-center gap-1.5 font-semibold text-text-heading">
-                <Info className="h-3.5 w-3.5 text-primary" />
-                Savings Methodology & Scope
-              </div>
-              <p>{methodology.cost_note}</p>
-              <p>{methodology.latency_note}</p>
-              <p className="font-mono text-[11px]">{methodology.scope_note}</p>
             </div>
           </>
         )}

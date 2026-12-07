@@ -44,6 +44,7 @@ class ParsedAttachment:
     extracted_text: str
     char_count: int
     page_count: int = 0
+    extraction_warning: str = ""
 
 
 def _infer_content_type(filename: str, content_type: str) -> str:
@@ -90,6 +91,12 @@ def parse_uploaded_file(filename: str, content_type: str, raw_bytes: bytes) -> P
             if text:
                 pages.append(f"[Page {idx}]\n{text}")
         extracted = "\n\n".join(pages).strip()
+        warning = ""
+        if len(reader.pages) > 0 and len(extracted) < 20:
+            warning = (
+                f"'{safe_name}' has {len(reader.pages)} page(s) with no selectable text "
+                "(likely a scanned or image-only PDF). Suggest uploading a text-based PDF or screenshot/image."
+            )
         return ParsedAttachment(
             filename=safe_name,
             content_type="application/pdf",
@@ -98,6 +105,7 @@ def parse_uploaded_file(filename: str, content_type: str, raw_bytes: bytes) -> P
             extracted_text=extracted,
             char_count=len(extracted),
             page_count=len(reader.pages),
+            extraction_warning=warning,
         )
 
     if mime.startswith("text/") or ext in TEXT_EXTENSIONS or mime in {"application/json", "application/javascript"}:

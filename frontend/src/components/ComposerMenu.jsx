@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
 export function ComposerMenu({
@@ -12,9 +12,29 @@ export function ComposerMenu({
   title,
   ariaLabel,
   align = 'left',
+  onOpen,
 }) {
   const [open, setOpen] = useState(false)
+  const [shiftX, setShiftX] = useState(0)
   const rootRef = useRef(null)
+  const menuRef = useRef(null)
+
+  useLayoutEffect(() => {
+    if (!open || !menuRef.current) {
+      setShiftX(0)
+      return
+    }
+    const rect = menuRef.current.getBoundingClientRect()
+    const pad = 12
+    const vw = window.innerWidth
+    let delta = 0
+    if (rect.right > vw - pad) {
+      delta = vw - pad - rect.right
+    } else if (rect.left < pad) {
+      delta = pad - rect.left
+    }
+    if (delta !== 0) setShiftX(delta)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -51,7 +71,13 @@ export function ComposerMenu({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setOpen((prev) => {
+            const next = !prev
+            if (next && onOpen) onOpen()
+            return next
+          })
+        }}
         className={`group inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 disabled:opacity-45 disabled:pointer-events-none ${
           open || isCustomActive
             ? 'bg-sky-50/90 text-primary hover:bg-sky-100/80'
@@ -75,14 +101,16 @@ export function ComposerMenu({
 
       {open && (
         <div
+          ref={menuRef}
           role="listbox"
           aria-label={menuTitle || ariaLabel}
-          className={`absolute bottom-full z-50 mb-1.5 w-48 sm:w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-border-default bg-white/95 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)] backdrop-blur-md animate-toast-in ${
+          style={shiftX !== 0 ? { transform: `translateX(${shiftX}px)` } : undefined}
+          className={`absolute bottom-full z-50 mb-1.5 w-52 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border-default bg-white/95 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)] backdrop-blur-md animate-toast-in ${
             align === 'right' ? 'right-0 sm:left-0 sm:right-auto' : 'left-0'
           }`}
         >
           {menuTitle && (
-            <div className="px-2.5 pt-1 pb-0.5 text-[9.5px] font-mono uppercase tracking-wider text-text-muted">
+            <div className="px-2.5 pt-1 pb-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-text-muted">
               {menuTitle}
             </div>
           )}
@@ -116,7 +144,7 @@ export function ComposerMenu({
                   </span>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     {opt.badge && (
-                      <span className="font-mono text-[9.5px] text-text-muted">
+                      <span className="text-[10.5px] font-medium text-text-muted">
                         {opt.badge}
                       </span>
                     )}

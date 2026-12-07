@@ -178,8 +178,8 @@ export function RouteDrawer({ message, onClose }) {
                     : 'Exact 100% Match'})
                 </div>
                 <div className="text-teal-800">
-                  Short-circuited in <span className="font-mono font-semibold">{trace.total_latency_ms} ms</span> with{' '}
-                  <span className="font-mono font-semibold">$0.00</span> API cost — zero LLM tokens spent.
+                  Short-circuited in <span className="font-semibold tabular-nums">{trace.total_latency_ms} ms</span> with{' '}
+                  <span className="font-semibold tabular-nums">$0.00</span> API cost — zero LLM tokens spent.
                 </div>
               </div>
             </div>
@@ -188,11 +188,11 @@ export function RouteDrawer({ message, onClose }) {
           {/* Dynamic DAG Graph */}
           <section>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted flex items-center gap-1.5">
                 <Layers className="h-3.5 w-3.5 text-primary" />
                 Dynamic Execution Graph (DAG)
               </h3>
-              <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+              <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-medium">
                 <span className="text-teal-700">● Cache Hit</span>
                 <span className="text-emerald-700">● Executed</span>
                 <span className="text-amber-700">● Escalated</span>
@@ -211,7 +211,7 @@ export function RouteDrawer({ message, onClose }) {
           {trace.branches?.length > 0 && (
             <section>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <h3 className="text-xs font-mono uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
                   Parallel Sub-Tasks Breakdown (NeuroRoute Plus)
                 </h3>
@@ -223,7 +223,7 @@ export function RouteDrawer({ message, onClose }) {
               </div>
               <div className="overflow-x-auto rounded-lg border border-border-default">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-surface-subtle text-[10px] font-mono uppercase text-text-muted border-b border-border-default">
+                  <thead className="bg-surface-subtle text-[11px] font-semibold uppercase text-text-muted border-b border-border-default">
                     <tr>
                       <th className="px-3 py-2">Sub-Task</th>
                       <th className="px-3 py-2">Model Assigned</th>
@@ -238,13 +238,13 @@ export function RouteDrawer({ message, onClose }) {
                         <td className="px-3 py-2 font-medium text-text-heading">
                           {b.title}
                           {b.tools?.length > 0 && (
-                            <div className="font-mono text-[10px] text-text-muted">tools: {b.tools.join(', ')}</div>
+                            <div className="text-[11px] text-text-muted">tools: {b.tools.join(', ')}</div>
                           )}
                         </td>
                         <td className="px-3 py-2 text-primary font-medium">{b.model_name}</td>
-                        <td className="px-3 py-2 font-mono">{b.tier}</td>
-                        <td className="px-3 py-2 font-mono tabular-nums">{b.latency_ms} ms</td>
-                        <td className="px-3 py-2 font-mono tabular-nums">{(b.confidence * 100).toFixed(0)}%</td>
+                        <td className="px-3 py-2 capitalize">{b.tier}</td>
+                        <td className="px-3 py-2 tabular-nums">{b.latency_ms} ms</td>
+                        <td className="px-3 py-2 tabular-nums">{(b.confidence * 100).toFixed(0)}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -255,13 +255,13 @@ export function RouteDrawer({ message, onClose }) {
 
           {/* 7 Dynamic Decisions */}
           <section>
-            <h3 className="text-xs font-mono uppercase tracking-wider text-text-muted mb-2.5 flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2.5 flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 text-primary" />
               7 Dynamic Architecture Decisions
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg border border-border-default bg-surface-subtle p-3">
-                <div className="text-text-muted font-mono text-[10px] uppercase">1. Complexity & Primary Model</div>
+                <div className="text-text-muted text-[11px] font-semibold">1. Complexity & Primary Model</div>
                 <div className="mt-1 font-semibold text-text-heading">
                   {plan.selected_model_name} ({plan.selected_tier})
                 </div>
@@ -270,14 +270,14 @@ export function RouteDrawer({ message, onClose }) {
                 </div>
               </div>
               <div className="rounded-lg border border-border-default bg-surface-subtle p-3">
-                <div className="text-text-muted font-mono text-[10px] uppercase">2. Retrieval (RAG)</div>
+                <div className="text-text-muted text-[11px] font-semibold">2. Retrieval (RAG)</div>
                 <div className="mt-1 font-semibold text-text-heading">
                   {plan.use_rag ? `Enabled (${rag_chunks_used.length} chunks used)` : 'Pruned (not required)'}
                 </div>
                 <div className="text-text-muted mt-0.5">BM25 Knowledge Base + Uploaded Docs</div>
               </div>
               <div className="rounded-lg border border-border-default bg-surface-subtle p-3">
-                <div className="text-text-muted font-mono text-[10px] uppercase">3. Multimodal Processing</div>
+                <div className="text-text-muted text-[11px] font-semibold">3. Multimodal Processing</div>
                 <div className="mt-1 font-semibold text-text-heading">
                   {plan.use_vision || plan.use_audio
                     ? `${plan.use_vision ? 'Vision ' : ''}${plan.use_audio ? 'Audio' : ''}`
@@ -285,26 +285,26 @@ export function RouteDrawer({ message, onClose }) {
                 </div>
               </div>
               <div className="rounded-lg border border-border-default bg-surface-subtle p-3">
-                <div className="text-text-muted font-mono text-[10px] uppercase">4. External Deterministic Tools</div>
+                <div className="text-text-muted text-[11px] font-semibold">4. External Deterministic Tools</div>
                 <div className="mt-1 font-semibold text-text-heading">
                   {plan.tools_to_invoke?.length ? plan.tools_to_invoke.join(', ') : 'None needed'}
                 </div>
               </div>
-              <div className="rounded-lg border border-border-default bg-surface-subtle p-3">
-                <div className="text-text-muted font-mono text-[10px] uppercase">5. Confidence & Escalation</div>
-                <div className="mt-1 flex items-center gap-2 font-semibold text-text-heading">
+              <div className="rounded-lg border border-border-default bg-surface-subtle p-3 min-w-0">
+                <div className="text-text-muted text-[11px] font-semibold">5. Confidence & Escalation</div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-text-heading">
                   <span>Initial {(initial_confidence.score * 100).toFixed(0)}%</span>
                   <span>→ Final {(final_confidence.score * 100).toFixed(0)}%</span>
                   {trace.escalated && <StatusBadge tone="risk">Escalated</StatusBadge>}
                 </div>
-                <div className="text-text-muted mt-0.5">
+                <div className="text-text-muted mt-0.5 break-words">
                   {trace.escalated
                     ? `Escalated from ${trace.escalated_from_model} to ${trace.final_model_name}`
                     : final_confidence.reasons?.[0]}
                 </div>
               </div>
               <div className="rounded-lg border border-border-default bg-surface-subtle p-3">
-                <div className="text-text-muted font-mono text-[10px] uppercase">6 & 7. Budget & Stopping Rule</div>
+                <div className="text-text-muted text-[11px] font-semibold">6 & 7. Budget & Stopping Rule</div>
                 <div className="mt-1 font-semibold text-text-heading">
                   Max {plan.allocated_max_tokens} tokens • ${plan.allocated_budget_usd} cap
                 </div>
@@ -317,7 +317,7 @@ export function RouteDrawer({ message, onClose }) {
 
           {/* Execution Step Timeline */}
           <section>
-            <h3 className="text-xs font-mono uppercase tracking-wider text-text-muted mb-2.5 flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2.5 flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
               Component Execution Timeline
             </h3>
@@ -342,7 +342,7 @@ export function RouteDrawer({ message, onClose }) {
                       <div className="text-text-muted text-[11px] break-words">{step.detail}</div>
                     </div>
                   </div>
-                  <div className="text-right font-mono text-[11px] text-text-muted flex-shrink-0 tabular-nums">
+                  <div className="text-right text-[11px] font-medium text-text-muted flex-shrink-0 tabular-nums">
                     <div>{step.latency_ms} ms</div>
                     {(step.tokens_in > 0 || step.tokens_out > 0) && (
                       <div>
@@ -358,12 +358,12 @@ export function RouteDrawer({ message, onClose }) {
           {/* Mathematical Model Scoring Breakdown */}
           {plan.scored_candidates?.length > 0 && (
             <section>
-              <h3 className="text-xs font-mono uppercase tracking-wider text-text-muted mb-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2.5">
                 Mathematical Scoring Breakdown ({plan.ranking_priority})
               </h3>
               <div className="overflow-x-auto rounded-lg border border-border-default">
                 <table className="w-full min-w-[540px] text-left text-xs">
-                  <thead className="bg-surface-subtle text-[10px] font-mono uppercase text-text-muted border-b border-border-default">
+                  <thead className="bg-surface-subtle text-[11px] font-semibold uppercase text-text-muted border-b border-border-default">
                     <tr>
                       <th className="px-3 py-2">Model</th>
                       <th className="px-3 py-2">Tier</th>

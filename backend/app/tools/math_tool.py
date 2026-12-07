@@ -92,7 +92,7 @@ def safe_eval_math(expression: str) -> float:
 
 
 def _extract_math_expression(prompt: str) -> Optional[str]:
-    text = (prompt or "").strip()
+    text = re.sub(r"```.*?```", " ", (prompt or "").strip(), flags=re.DOTALL).strip()
     if not text:
         return None
 
@@ -111,16 +111,28 @@ def _extract_math_expression(prompt: str) -> Optional[str]:
     if func_pattern:
         return func_pattern.group(1)
 
+    has_math_intent = bool(
+        re.search(r"\b(?:calculate|compute|solve|evaluate|sum|multiply|divide|what is|equals?)\b|=", text, re.IGNORECASE)
+    )
     arith_pattern = re.search(
-        r"(\(?\s*-?\d+(?:\.\d+)?(?:\s*[-+*/^%]\s*\(?\s*-?\d+(?:\.\d+)?\s*\)?)+)",
+        r"(?<![A-Za-z0-9_.-])(\(?\s*-?\d+(?:\.\d+)?(?:\s*(?:\*|\+|/|\^|%|\s-\s)\s*\(?\s*-?\d+(?:\.\d+)?\s*\)?)+)(?![A-Za-z0-9_.-])",
         text,
     )
     if arith_pattern:
         candidate = arith_pattern.group(1).strip()
-        # Avoid false positives on dates like 2026-12-04 or model IDs
         if re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", candidate):
             return None
+        # Avoid HTTP/date/version slash false positives like 12/06 or 24/7 unless math intent is explicit
+        if "/" in candidate and not has_math_intent and not re.search(r"[*+^]", candidate):
+            return None
         return candidate
+
+    if has_math_intent:
+        hyphen_sub = re.search(r"(?<![A-Za-z0-9_.-])(\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?)(?![A-Za-z0-9_.-])", text)
+        if hyphen_sub:
+            candidate = hyphen_sub.group(1).strip()
+            if not re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", candidate):
+                return candidate
 
     return None
 

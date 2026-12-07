@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from app.inference_engine.schemas import ComplexityAnalysis
 from app.tools.file_parser import ParsedAttachment
+from app.tools.math_tool import _extract_math_expression
 
 _HIGH_RISK_KEYWORDS = (
     "architecture",
@@ -121,10 +122,17 @@ _WEB_KEYWORDS = (
 )
 
 
+_FOLLOWUP_RE = re.compile(
+    r"\b(?:it|that|this|above|previous|more|shorter|simpler|add|also|section|page|part|elaborate|expand|now)\b",
+    re.IGNORECASE,
+)
+
+
 def estimate_complexity(
     query: str,
     attachments: Optional[List[ParsedAttachment]] = None,
     has_knowledge_base_docs: bool = False,
+    history: Optional[List[Dict[str, str]]] = None,
 ) -> ComplexityAnalysis:
     """Analyze prompt complexity, modality needs, tool triggers, and verification risk."""
     text = (query or "").strip()
@@ -138,9 +146,8 @@ def estimate_complexity(
     rag_hits = [kw for kw in _RAG_KEYWORDS if kw in lower]
     requires_rag = has_doc_upload or (has_knowledge_base_docs and len(rag_hits) > 0)
 
-    has_math_expr = bool(
-        re.search(r"\d+(?:\.\d+)?\s*(?:%\s*of|\*|\+|-|/|\^)\s*\d+", text, re.IGNORECASE)
-        or re.search(r"\b(?:sqrt|sin|cos|tan|log|log10|factorial|calculate|compute|solve)\b", lower)
+    has_math_expr = _extract_math_expression(text) is not None or bool(
+        re.search(r"\b(?:sqrt|sin|cos|tan|log|log10|factorial|calculate|compute|solve)\b", lower)
     )
     requires_math_tool = has_math_expr
 
@@ -204,6 +211,28 @@ def estimate_complexity(
     elif moderate_hits:
         score += 0.14
         reasons.append(f"Analytical request cues: {', '.join(moderate_hits[:2])}")
+
+    # Inherit prior-turn complexity / RAG context for short follow-up prompts
+    if history and (word_count <= 14 or _FOLLOWUP_RE.search(text)):
+        prior_users = [
+            (m.get("content") or "").strip()
+            for m in history
+            if m.get("role") == "user" and (m.get("content") or "").strip()
+        ]
+        if prior_users:
+            prior = estimate_complexity(
+                prior_users[-1],
+                attachments=None,
+                has_knowledge_base_docs=has_knowledge_base_docs,
+                history=None,
+            )
+            if prior.requires_rag and not requires_rag:
+                requires_rag = True
+                score = max(score, 0.42)
+                reasons.append("Inherited document/KB retrieval context from prior turn")
+            if prior.difficulty in ("moderate", "high_risk") and score < 0.42:
+                score = 0.42
+                reasons.append(f"Follow-up inherits {prior.difficulty} context from prior turn")
 
     score = round(min(1.0, max(0.05, score)), 3)
 

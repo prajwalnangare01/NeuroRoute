@@ -7,9 +7,29 @@
 ![React 18](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7.3-646CFF?logo=vite&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-3ECF8E?logo=supabase&logoColor=white)
-![Tests](https://img.shields.io/badge/Pytest-19%20Passed-059669)
+![Tests](https://img.shields.io/badge/Pytest-22%20Passed-059669)
 
 Built for **SpectoV National Hackathon SNH'26 — Challenge `SNH-AI-02`**.
+
+---
+
+## Architecture & Impact Highlights
+
+| Pillar | Capabilities & Measured Impact | Key Modules |
+| :--- | :--- | :--- |
+| **Adaptive Orchestration** | Full-stack FastAPI + React multi-stage pipeline (`Cache → Complexity Estimator → Graph Planner → Conditional RAG/Tools → Model → Confidence Gate → Escalation`) with `context_window` & modality filtering, AST math + Python/JSON validators, pooled SSE streaming, and **22/22 passing tests**. | [`pipeline.py`](backend/app/inference_engine/pipeline.py), [`graph_planner.py`](backend/app/inference_engine/graph_planner.py), [`confidence_checker.py`](backend/app/inference_engine/confidence_checker.py) |
+| **Parallel Execution & Guardrails** | **NeuroRoute Plus** parallel multi-model task splitting (`asyncio.gather`), **Quality-Gated Self-Optimization** (`adaptive_score_offset` with automatic rollback when escalation rate crosses `35%`), and **Budget per Query + `Ask If Over Budget`** human-in-the-loop control. | [`plus_pipeline.py`](backend/app/inference_engine/plus_pipeline.py), [`meta_cache.py`](backend/app/database/meta_cache.py), [`decomposer.py`](backend/app/inference_engine/decomposer.py) |
+| **Measurable Cost & Accuracy Gains** | Eliminates static-pipeline waste (**`-84.3%` latency**, **`-76.7%` USD cost**, **`-58.0%` tokens** in live benchmarks), prevents RAG hallucination via `retrieval_confidence` + honest abstention + scanned-PDF warnings, and inherits follow-up turn context. | [`retriever.py`](backend/app/rag_engine/retriever.py), [`file_parser.py`](backend/app/tools/file_parser.py), [`ImpactPage.jsx`](frontend/src/pages/ImpactPage.jsx) |
+| **Conversational UX** | Minimal ChatGPT-style interface with expandable complexity-tagged starter examples, live pipeline stage badges, mobile-responsive animated sidebar, chat-scoped over-budget permission bar, and plain-English **Settings** & **About** pages. | [`ChatPage.jsx`](frontend/src/pages/ChatPage.jsx), [`AppShell.jsx`](frontend/src/components/AppShell.jsx), [`SettingsPage.jsx`](frontend/src/pages/SettingsPage.jsx) |
+| **Production Scalability** | L1 in-memory caches (`meta_cache`, `prompt_cache`, `warm_kb_cache` dropping BM25 RAG to **`1 ms`**), batched single-commit persistence on Supabase PostgreSQL/SQLite, automatic long-chat history compaction, and `429`/`5xx` provider failover. | [`prompt_cache.py`](backend/app/inference_engine/prompt_cache.py), [`chat.py`](backend/app/api/chat.py), [`session.py`](backend/app/database/session.py) |
+| **Inspectability & Benchmarks** | Interactive `@xyflow/react` **Execution DAG Inspector** (`Inspect Route`), reproducible **Benchmarks** (Adaptive vs. Fixed Heavy, live & offline), and cumulative **Usage Impact** ROI dashboard. | [`RouteDrawer.jsx`](frontend/src/components/RouteDrawer.jsx), [`BenchmarkPage.jsx`](frontend/src/pages/BenchmarkPage.jsx), [`AboutPage.jsx`](frontend/src/pages/AboutPage.jsx) |
+
+### Interactive Walkthrough
+
+1. **Adaptive Routing (`/` → `Show examples`):** Try an `Easy • Small Model` prompt (`~134 ms` TTFT) vs. a `High-Risk • Large + Verify` prompt, then open **Inspect Route** to inspect executed vs. pruned DAG nodes.
+2. **Parallel Decomposition (`NeuroRoute Plus`):** Toggle **NeuroRoute Plus** and send a compound prompt to see Small + Large models execute concurrently.
+3. **Budget & Permission Guardrails (`/settings` → `/`):** Set **Budget per Query** to `Ultra-Low ($0.0005)` with **`Ask If Over Budget`** enabled, then send a complex prompt to trigger the chat-scoped `Stay in Budget` / `Run Higher Model` bar.
+4. **Live ROI & Benchmarks (`/impact` & `/benchmarks`):** Review cumulative cost/time saved across chats alongside side-by-side Adaptive vs. Fixed Heavy benchmark runs.
 
 ---
 
@@ -106,11 +126,11 @@ flowchart TD
 ## How NeuroRoute Works
 
 1. **Input Ingestion & Parsing ([`chat.py`](backend/app/api/chat.py), [`file_parser.py`](backend/app/tools/file_parser.py)):**
-   Validates prompt length (`MAX_QUERY_CHARS=20000`) and upload size (`MAX_UPLOAD_BYTES=5MB`). Extracts text page-by-page from PDFs via `pypdf`, decodes UTF-8 code/text/CSV/JSON files, and preserves raw bytes + MIME metadata for images and audio.
+   Validates prompt length (`MAX_QUERY_CHARS=20000`) and upload size (`MAX_UPLOAD_BYTES=5MB`). Extracts text page-by-page from PDFs via `pypdf` (emitting a warning if a PDF is scanned/image-only with no selectable text), decodes UTF-8 code/text/CSV/JSON files, and preserves raw bytes + MIME metadata for images and audio.
 2. **Prompt Cache Check ([`prompt_cache.py`](backend/app/inference_engine/prompt_cache.py)):**
    Hashes normalized queries (`SHA-256`) and computes token Jaccard + containment + character-trigram similarity (threshold `0.80`) with strict numeric-value and negation-polarity guards. Hits return immediately with `$0.00` compute cost; repeat hits bypass attachments, follow-up pronouns, and live `web_lookup` queries.
-3. **Complexity Estimation ([`complexity_estimator.py`](backend/app/inference_engine/complexity_estimator.py)):**
-   Computes a bounded score `[0.05, 1.0]` and classifies requests into `easy`, `moderate`, or `high_risk` using word/character count, multi-part markers, uploaded modalities, KB/document cues, regex arithmetic triggers, code keywords, and high-stakes domain cues.
+3. **Complexity Estimation ([`complexity_estimator.py`](backend/app/inference_engine/complexity_estimator.py), [`math_tool.py`](backend/app/tools/math_tool.py)):**
+   Computes a bounded score `[0.05, 1.0]` and classifies requests into `easy`, `moderate`, or `high_risk` using word/character count, multi-part markers, uploaded modalities, KB/document cues, filtered math triggers (ignoring version/date/HTTP-range patterns), code keywords, high-stakes domain cues, and prior-turn context inheritance for short follow-ups.
 4. **Graph Planning ([`graph_planner.py`](backend/app/inference_engine/graph_planner.py)):**
    Filters enabled models for modality (`vision`, `audio`), `context_window` fit, high-risk reasoning support, API key readiness, and tier capability floors (`55` easy / `72` moderate / `82` high-risk, relaxing capability floor only if zero models qualify). Checks projected cost against the user's `Budget per Query` (auto-running when covered, or prompting in chat when `Ask If Over Budget` is active). Builds `GraphNode` and `GraphEdge` definitions reflecting active vs. pruned paths.
 5. **Parallel Execution in `NeuroRoute Plus` ([`decomposer.py`](backend/app/inference_engine/decomposer.py), [`plus_pipeline.py`](backend/app/inference_engine/plus_pipeline.py)):**
@@ -232,6 +252,17 @@ Implemented side-by-side in [`backend/app/benchmark_engine/runner.py`](backend/a
 | `high-comparison` | `high_risk` | `GPT-OSS 120B -> Gemini 3.5 Flash` | `13,594 ms` | `3,861` | `Qwen 3.8 27B` *(from `GPT-OSS 120B`)* | `4` | **Yes** | `2,520 ms` | `1,655` | `$0.001156` | `0.88` |
 
 *(For offline reference without API keys, `requested_mode="simulated_offline"` also measured `2,896.0 ms -> 1,712.8 ms` (`-40.9%` latency) and `$0.003807 -> $0.002100` (`-44.8%` cost) across the same 6 synthetic cases.)*
+
+### Measured Cold (No Cache) vs. Cache-Hit Latency (6 Random Prompts)
+
+| Prompt State | No Cache (`TTFT` / `Pipeline` / `Wall`) | Cache Hit (`TTFT` / `Pipeline` / `Wall`) | Stage Highlights |
+| :--- | :--- | :--- | :--- |
+| **Easy** | `134 ms` / `1,954 ms` / `3,195 ms` | `1 ms` / `1 ms` / `2,298 ms` | `ALLaM 2 7B`: `173 ms`, Estimator: `1 ms` |
+| **Coding** | `131 ms` / `1,971 ms` / `3,673 ms` | `1 ms` / `1 ms` / `2,265 ms` | `Qwen 3.8 27B`: `257 ms`, Estimator: `1 ms` |
+| **Math** | `116 ms` / `2,628 ms` / `5,254 ms` | `1 ms` / `1 ms` / `2,527 ms` | `Math Solver`: `1 ms`, `Qwen`: `236 ms` |
+| **RAG** | `127 ms` / `2,286 ms` / `3,539 ms` | `1 ms` / `1 ms` / `2,109 ms` | `BM25 RAG`: `1 ms` (in-memory KB cache), `Qwen`: `229 ms` |
+| **High-Risk** | `88 ms` / `2,922 ms` / `4,167 ms` | `1 ms` / `1 ms` / `2,307 ms` | `ALLaM` (`267 ms`) → `Qwen` (`890 ms`) |
+| **Plus Parallel** | `95 ms` / `2,107 ms` / `3,703 ms` | `1 ms` / `1 ms` / `2,343 ms` | Decomposer: `1 ms`, `ALLaM` (`155 ms`) + `Qwen` (`982 ms`) |
 
 ---
 
@@ -416,7 +447,7 @@ Open **`http://localhost:5173`** in your browser.
 ### Running Tests & Production Build
 
 ```powershell
-# Run backend unit & integration tests (19 tests)
+# Run backend unit & integration tests (22 tests)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 
@@ -454,9 +485,9 @@ npm run build
 
 - **Heuristic Planning vs. Learned Router Classifier:** Complexity estimation and task decomposition rely primarily on deterministic rules and a lightweight LLM splitter rather than a trained embedding/classifier router, which can occasionally misclassify edge prompts or tightly coupled comparisons.
 - **Benchmark Grading Proxy & Single-Run Variance:** Automated benchmark pass rates rely on keyword inclusion checks (`_passes_case`), and the live measurements above reflect one full 6-case uncached run rather than multi-run mean/p95 statistics.
-- **Parallel Edge Cases in `NeuroRoute Plus`:** All branches execute concurrently via `asyncio.gather`, so tasks with strict sequential output dependencies between sub-steps are only reconciled afterward during synthesis. Also, multimodal attachments are filtered by media keywords per branch.
+- **Parallel Edge Cases in `NeuroRoute Plus`:** Explicit sequential dependency phrasing (*"based on that"*, *"for that exact"*, *"then test it"*) is detected by [`decomposer.py`](backend/app/inference_engine/decomposer.py) to keep dependent steps on a single cohesive path, while implicit multi-step dependencies are reconciled in synthesis and multimodal attachments are filtered by media keywords per branch.
 - **Google Gemini Non-Streaming TTFT:** Currently `OpenAICompatibleExecutor` streams SSE to measure true `TTFT`, whereas `GeminiExecutor` uses unary `generateContent` REST calls (meaning Gemini `TTFT` equals full completion time unless streaming is added).
-- **Remote Database Latency:** When connected to a geographically distant PostgreSQL instance (e.g., Supabase `ap-southeast-2` from India), end-of-turn writes (`ChatMessage` persistence + telemetry updates) add network round-trip time to wall-clock totals even when L1 `meta_cache` and `prompt_cache` bypass read latency.
+- **Remote Database Latency:** When connected to a geographically distant PostgreSQL instance (e.g., Supabase `ap-southeast-2` from India), in-memory `meta_cache`, `prompt_cache`, `warm_kb_cache` (`1 ms` BM25 RAG), and batched single-commit turn persistence keep cold `/api/chat/send` wall times at `3.19–5.25 s` (`2.11–2.53 s` cache hit), while `/api/chat/stream` delivers tokens to the UI at `1–134 ms`.
 - **Legacy Cleanup:** Two files from an earlier iteration ([`backend/app/database/migrations.py`](backend/app/database/migrations.py) and [`backend/app/inference_pipeline/rag_retriever.py`](backend/app/inference_pipeline/rag_retriever.py)) remain in the repository but are not imported by the active runtime.
 
 ---

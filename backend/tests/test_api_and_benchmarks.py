@@ -379,3 +379,155 @@ def test_budget_aware_planner_and_human_approval_gate(monkeypatch):
         finally:
             client.close()
             get_engine().dispose()
+
+
+def test_chat_attachments_persist_and_serve_safely(monkeypatch):
+    with tempfile.TemporaryDirectory() as tmp:
+        client = _make_test_client(monkeypatch, Path(tmp))
+        try:
+            async def fake_run(self, **kwargs):
+                comp = ComplexityAnalysis(score=0.22, difficulty="easy", query_category="general", reasons=["Simple"])
+                plan = ExecutionPlan(
+                    selected_model_id="gemini-3.5-flash-lite",
+                    selected_model_name="Gemini 3.5 Flash Lite",
+                    selected_provider="google",
+                    selected_tier="small",
+                )
+                conf = ConfidenceReport(score=0.92, threshold=0.75, passed=True, should_escalate=False, early_stopped=True, reasons=["OK"])
+                trace = RouteTrace(
+                    complexity=comp,
+                    plan=plan,
+                    initial_confidence=conf,
+                    final_confidence=conf,
+                    final_model_id="gemini-3.5-flash-lite",
+                    final_model_name="Gemini 3.5 Flash Lite",
+                    final_provider="google",
+                    final_tier="small",
+                    early_stopped=True,
+                    total_latency_ms=80,
+                    total_input_tokens=20,
+                    total_output_tokens=10,
+                    total_cost_usd=0.000002,
+                    graph_nodes=[GraphNode(id="input", label="Input", kind="input", status="executed")],
+                    graph_edges=[GraphEdge(id="e1", source="input", target="output", active=True)],
+                )
+                return PipelineOutput(answer_text="Looked at your image and HTML file.", trace=trace)
+
+            monkeypatch.setattr(AdaptiveInferencePipeline, "run", fake_run)
+
+            png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            html_bytes = b"<html><body><script>alert(1)</script></body></html>"
+
+            res = client.post(
+                "/api/chat/send",
+                data={"query": "Inspect these files"},
+                files=[
+                    ("files", ("diagram.png", png_bytes, "image/png")),
+                    ("files", ("notes.html", html_bytes, "text/html")),
+                ],
+            )
+            assert res.status_code == 200
+            body = res.json()
+            sess_uid = body["session"]["session_uid"]
+            attachments = body["user_message"]["attachments"]
+            assert len(attachments) == 2
+
+            img_meta = attachments[0]
+            assert img_meta["attachment_uid"]
+            assert img_meta["url"] == f"/api/chat/attachments/{img_meta['attachment_uid']}"
+            assert img_meta["size_bytes"] == len(png_bytes)
+
+            # Image serves inline with exact bytes
+            img_fetch = client.get(img_meta["url"])
+            assert img_fetch.status_code == 200
+            assert img_fetch.content == png_bytes
+            assert img_fetch.headers["content-type"].startswith("image/png")
+            assert "inline" in img_fetch.headers.get("content-disposition", "")
+            assert img_fetch.headers.get("x-content-type-options") == "nosniff"
+
+            # Potentially active HTML serves safely as text/plain inline
+            html_meta = attachments[1]
+            html_fetch = client.get(html_meta["url"])
+            assert html_fetch.status_code == 200
+            assert html_fetch.content == html_bytes
+            assert html_fetch.headers["content-type"].startswith("text/plain")
+
+            # Deleting session cascades and removes attachment bytes
+            del_res = client.delete(f"/api/chat/sessions/{sess_uid}")
+            assert del_res.status_code == 200
+            assert client.get(img_meta["url"]).status_code == 404
+        finally:
+            client.close()
+            get_engine().dispose()
+
+
+def test_conversation_title_generated_once_on_first_turn(monkeypatch):
+    with tempfile.TemporaryDirectory() as tmp:
+        client = _make_test_client(monkeypatch, Path(tmp))
+        try:
+            async def fake_run(self, **kwargs):
+                comp = ComplexityAnalysis(score=0.25, difficulty="easy", query_category="general", reasons=["Simple"])
+                plan = ExecutionPlan(
+                    selected_model_id="gemini-3.5-flash-lite",
+                    selected_model_name="Gemini 3.5 Flash Lite",
+                    selected_provider="google",
+                    selected_tier="small",
+                )
+                conf = ConfidenceReport(score=0.90, threshold=0.75, passed=True, should_escalate=False, early_stopped=True, reasons=["OK"])
+                trace = RouteTrace(
+                    complexity=comp,
+                    plan=plan,
+                    initial_confidence=conf,
+                    final_confidence=conf,
+                    final_model_id="gemini-3.5-flash-lite",
+                    final_model_name="Gemini 3.5 Flash Lite",
+                    final_provider="google",
+                    final_tier="small",
+                    early_stopped=True,
+                    total_latency_ms=70,
+                    total_input_tokens=20,
+                    total_output_tokens=15,
+                    total_cost_usd=0.000002,
+                    graph_nodes=[GraphNode(id="input", label="Input", kind="input", status="executed")],
+                    graph_edges=[GraphEdge(id="e1", source="input", target="output", active=True)],
+                )
+                return PipelineOutput(
+                    answer_text="Kubernetes ingress routes external HTTP/HTTPS traffic to internal cluster services.",
+                    trace=trace,
+                )
+
+            monkeypatch.setattr(AdaptiveInferencePipeline, "run", fake_run)
+
+            # First turn generates descriptive topic title rather than copying raw conversational filler
+            first = client.post(
+                "/api/chat/send",
+                data={"query": "Hey can you please explain how Kubernetes ingress works?"},
+            )
+            assert first.status_code == 200
+            first_sess = first.json()["session"]
+            sess_uid = first_sess["session_uid"]
+            initial_title = first_sess["title"]
+            assert initial_title != "New Chat"
+            assert not initial_title.lower().startswith("hey can you")
+            assert "Kubernetes Ingress" in initial_title
+
+            # Follow-up turn preserves original conversation title without regenerating
+            title_calls = {"count": 0}
+            import app.api.chat as chat_api
+
+            async def spy_title(**kwargs):
+                title_calls["count"] += 1
+                return "Should Never Overwrite Title"
+
+            monkeypatch.setattr(chat_api, "generate_conversation_title", spy_title)
+
+            second = client.post(
+                "/api/chat/send",
+                data={"query": "Can you also show a YAML example?", "session_uid": sess_uid},
+            )
+            assert second.status_code == 200
+            assert second.json()["session"]["title"] == initial_title
+            assert title_calls["count"] == 0
+        finally:
+            client.close()
+            get_engine().dispose()

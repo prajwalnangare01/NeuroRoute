@@ -7,6 +7,7 @@
   body {
     margin: 0;
     padding: 0;
+    font-family: 'Quicksand', system-ui, sans-serif;
     background-color: #f8fafc;
     color: #334155;
   }
